@@ -145,6 +145,9 @@ JOURNEYS = [
                     'each model you train as a separate run, with its metrics and the model itself '
                     '(mlflow.<flavor>.log_model). No login or token is needed. '
                     '[Your first experiment](journey:first-experiment) shows the MLflow commands.',
+                    'The "datasets" folder is read-only: its files cannot be edited, deleted or saved over '
+                    'from JupyterHub. If you need a modified copy of the data, save it in the "notebooks" '
+                    'folder or another folder of your workspace.',
                     'JupyterHub admits a limited number of users at the same time. If you cannot get in, try again later.',
                 ],
                 'code':'EXPERIMENT_NAME = "<your experiment name>"',
