@@ -149,7 +149,7 @@ JOURNEYS = [
                     'table. **Experiments cannot be created from the MLflow interface or from JupyterHub, '
                     'only from the dashboard.**',
                     '[Your first experiment](journey:first-experiment) shows the MLflow commands.',
-                    'The "datasets" folder is read-only: its files cannot be edited, deleted or saved over '
+                    '**The "datasets" folder is read-only**. Its files cannot be edited, deleted or saved over '
                     'from JupyterHub. If you need a modified copy of the data, save it in the "notebooks" '
                     'folder or another folder of your workspace.',
                     'JupyterHub admits a limited number of users at the same time. If you cannot get in, try again later.',
@@ -346,8 +346,8 @@ JOURNEYS = [
                     'To train on data, open a dataset ([contribute your own](journey:contribute-dataset), '
                     'or choose a public one), '
                     'choose "Load in Project", select your project and press Load.',
-                    'The dataset is copied into the "datasets" folder of your workspace. That folder is '
-                    'read-only: the original data can only be changed from the platform.',
+                    'The dataset is copied into the "datasets" folder of your workspace. **That folder is '
+                    'read-only**: the original data can only be changed from the platform.',
                 ],
                 'link': {'label': 'Browse datasets', 'url_name': 'datasets_list'},
                 'result': 'JupyterHub opens with the dataset in your "datasets" folder, and the dataset is '
