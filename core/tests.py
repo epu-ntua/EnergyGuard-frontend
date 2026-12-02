@@ -402,6 +402,12 @@ class JourneyInlineLinkTests(TestCase):
         self.assertIn(f'<a href="{reverse("how_to_guide_detail", args=["contribute-dataset"])}">contribute your own</a>', html)
         self.assertIn('&lt;b&gt;this&lt;/b&gt;', html)
 
+    def test_bold_text(self):
+        from core.views.journeys import _render_paragraph
+
+        html = _render_paragraph('Only **from the <dashboard>**, see [this](journey:contribute-dataset).')
+        self.assertIn('<strong>from the &lt;dashboard&gt;</strong>', html)
+
     def test_links_to_a_platform_page(self):
         from core.views.journeys import _render_paragraph
 

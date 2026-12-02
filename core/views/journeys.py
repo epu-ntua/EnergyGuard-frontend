@@ -21,7 +21,8 @@ static/, `alt` and a short `caption`), and an optional `result` saying what the 
 sees afterwards.
 
 A body paragraph can link inline: `[text](journey:<slug>)` links to another journey,
-`[text](<url_name>)` to a page of the platform. The rest of the text is escaped.
+`[text](<url_name>)` to a page of the platform, and `**text**` is shown in bold. The rest
+of the text is escaped.
 
 Only the steps are numbered. Whatever is not a step of the flow goes in optional fields
 outside the numbered list: `intro` (paragraphs above the steps), `limitations` (a list
@@ -144,6 +145,9 @@ JOURNEYS = [
                     'file browser. In it, set your project\'s experiment with mlflow.set_experiment and log '
                     'each model you train as a separate run, with its metrics and the model itself '
                     '(mlflow.<flavor>.log_model). No login or token is needed. '
+                    'To add another experiment to your project, use "New experiment" in its Experiments '
+                    'table. **Experiments cannot be created from the MLflow interface or from JupyterHub, '
+                    'only from the dashboard.**',
                     '[Your first experiment](journey:first-experiment) shows the MLflow commands.',
                     'The "datasets" folder is read-only: its files cannot be edited, deleted or saved over '
                     'from JupyterHub. If you need a modified copy of the data, save it in the "notebooks" '
@@ -357,6 +361,9 @@ JOURNEYS = [
                     'is already connected to MLflow.',
                     'The experiment\'s name is shown in the Experiments table of your project. You can also '
                     'log artifacts, such as a table of metrics, and the trained model itself.',
+                    'New experiments can only be created from the dashboard, with "New experiment" in the '
+                    'Experiments table of your project. They cannot be created from the MLflow interface or '
+                    'from JupyterHub, so mlflow.set_experiment must name an experiment that already exists.',
                 ],
                 'code': (
                     'import mlflow\n'
@@ -945,6 +952,7 @@ QUICK_START_SLUG = 'quick-start'
 
 
 INLINE_LINK = re.compile(r'\[([^\]]+)\]\(([^)\s]+)\)')
+INLINE_BOLD = re.compile(r'\*\*(.+?)\*\*')
 
 JOURNEY_FIELDS = {
     'slug', 'section', 'title', 'summary', 'scenario', 'icon', 'audience', 'duration', 'tools',
@@ -1047,11 +1055,14 @@ def _inline_url(target):
 
 
 def _render_paragraph(text):
-    """A body paragraph as HTML: escaped text, with its [text](target) links resolved.
-    A link whose target does not resolve is shown as plain text (and logged)."""
+    """A body paragraph as HTML: escaped text, with its [text](target) links resolved and
+    its **text** in bold. A link whose target does not resolve is shown as plain text (and logged)."""
+    def plain(segment):
+        return INLINE_BOLD.sub(r'<strong>\1</strong>', escape(segment))
+
     parts, position = [], 0
     for match in INLINE_LINK.finditer(text):
-        parts.append(escape(text[position:match.start()]))
+        parts.append(plain(text[position:match.start()]))
         label, target = match.groups()
         try:
             parts.append(format_html('<a href="{}">{}</a>', _inline_url(target), label))
@@ -1059,7 +1070,7 @@ def _render_paragraph(text):
             logger.exception("Journey text links to an unknown target %r", target)
             parts.append(escape(label))
         position = match.end()
-    parts.append(escape(text[position:]))
+    parts.append(plain(text[position:]))
     return mark_safe(''.join(parts))
 
 
