@@ -23,7 +23,7 @@
           <div class="card-body">
             <h5 class="fw-bold text-body-emphasis mb-3">{{ journey.title }}</h5>
             <p class="text-body-secondary fs-9 mb-3">{{ journey.summary }}</p>
-            <p class="text-body-tertiary fs-10 mb-0">{{ journey.steps|length }} steps · {{ journey.duration }} · {{ journey.tools }}</p>
+            <p class="text-body-tertiary fs-10 mb-0">{% if journey.steps %}{{ journey.steps|length }} steps · {% endif %}{{ journey.duration }} · {{ journey.tools }}</p>
           </div>
         </a>
       </div>

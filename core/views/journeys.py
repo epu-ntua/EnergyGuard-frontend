@@ -32,6 +32,11 @@ under "More you can do", each with a title, a `body` and an optional `code`) and
 (a list shown last, under "Good to know"). Their paragraphs link inline like the steps'
 do; `reference` is code, so the template reads it from the journey as it is.
 
+A journey that is reference material rather than a flow of steps, such as a user guide
+with tables, gives a `template` instead of `steps`: its page keeps the header and the
+"Up next" card of core/journey-detail.html and fills the journey_body block of that
+template with its own content. Its card says no number of steps.
+
 _validate_journeys checks the fields when the module is imported: an unknown field, a
 paragraph field that is not a list of strings, or a link to an unknown journey stops
 the start-up.
@@ -44,6 +49,8 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ImproperlyConfigured
 from django.http import Http404
 from django.shortcuts import render
+from django.template import TemplateDoesNotExist
+from django.template.loader import get_template
 from django.urls import NoReverseMatch, reverse
 from django.utils.html import escape, format_html
 from django.utils.safestring import mark_safe
@@ -747,6 +754,8 @@ JOURNEYS = [
                     'Upload a YAML configuration that points to your model in MLflow and lists the attacks '
                     'to run. Use "Download example config.yaml" on that page as a starting point.',
                     'This test needs a model logged in MLflow, so it applies to AI model projects.',
+                    'The [Robustness Assessment Tool](journey:robustness-guide) guide explains the '
+                    'configuration file, the attacks to choose and how to read the report.',
                 ],
                 'result': 'When the test finishes you see a report of how much each attack degrades your model.',
             },
@@ -922,6 +931,18 @@ JOURNEYS = [
             'Kernel not in the launcher? Reload the page. If it is still missing, check eg-new-kernel --list.',
         ],
     },
+    {
+        'slug': 'robustness-guide',
+        'section': 'guides',
+        'title': 'Robustness Assessment Tool',
+        'summary': 'How the robustness test works, how to write its configuration file and how to read its '
+                   'report.',
+        'icon': 'fa-crosshairs',
+        'audience': 'AI developers and data scientists',
+        'duration': 'About 15 minutes to read',
+        'tools': 'MLflow, Trustworthiness Assessments',
+        'template': 'core/guides/robustness.html',
+    },
 ]
 
 JOURNEYS_BY_SLUG = {journey['slug']: journey for journey in JOURNEYS}
@@ -956,7 +977,7 @@ INLINE_BOLD = re.compile(r'\*\*(.+?)\*\*')
 
 JOURNEY_FIELDS = {
     'slug', 'section', 'title', 'summary', 'scenario', 'icon', 'audience', 'duration', 'tools',
-    'steps', 'intro', 'limitations', 'reference', 'extras', 'notes',
+    'steps', 'intro', 'limitations', 'reference', 'extras', 'notes', 'template',
 }
 STEP_FIELDS = {'title', 'body', 'optional', 'link', 'code', 'images', 'result'}
 EXTRA_FIELDS = {'title', 'body', 'code'}
@@ -978,7 +999,7 @@ def _check_fields(where, item, allowed):
 
 def _paragraphs(journey):
     """Every paragraph of `journey` that can hold an inline link."""
-    for step in journey['steps']:
+    for step in journey.get('steps', []):
         yield from step.get('body', [])
     for extra in journey.get('extras', []):
         yield from extra.get('body', [])
@@ -997,9 +1018,18 @@ def _validate_journeys(journeys):
         _check_fields(where, journey, JOURNEY_FIELDS)
         if journey.get('section') not in SECTIONS:
             raise ImproperlyConfigured(f"{where} has an unknown section: {journey.get('section')!r}")
-        if not journey.get('steps'):
+        # A template replaces the steps: a journey has one or the other, so that no step
+        # is written and then never shown.
+        if journey.get('template'):
+            if 'steps' in journey:
+                raise ImproperlyConfigured(f"{where} has both a template and steps")
+            try:
+                get_template(journey['template'])
+            except TemplateDoesNotExist:
+                raise ImproperlyConfigured(f"{where} has an unknown template: {journey['template']!r}")
+        elif not journey.get('steps'):
             raise ImproperlyConfigured(f"{where} has no steps")
-        for step in journey['steps']:
+        for step in journey.get('steps', []):
             _check_fields(f"{where} step {step.get('title')!r}", step, STEP_FIELDS)
             _check_paragraphs(f"{where} step {step.get('title')!r} body", step.get('body', []))
         if not isinstance(journey.get('extras', []), list):
@@ -1126,14 +1156,14 @@ def journey_detail(request, slug, section):
     if journey is None or journey['section'] != section:
         raise Http404
     next_journey = _next_journey(journey)
-    return render(request, 'core/journey-detail.html', {
+    return render(request, journey.get('template', 'core/journey-detail.html'), {
         'show_sidebar': True,
         'active_navbar_page': 'documentation',
         'section': SECTIONS[section],
         'journey': journey,
         'intro': [_render_paragraph(paragraph) for paragraph in journey.get('intro', [])],
         'limitations': [_render_paragraph(paragraph) for paragraph in journey.get('limitations', [])],
-        'steps': _with_links(journey['steps']),
+        'steps': _with_links(journey.get('steps', [])),
         'extras': [
             {**extra, 'body': [_render_paragraph(paragraph) for paragraph in extra.get('body', [])]}
             for extra in journey.get('extras', [])

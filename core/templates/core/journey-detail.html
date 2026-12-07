@@ -46,7 +46,9 @@
     </div>
 
     <div class="row">
-      <div class="col-12 col-lg-9 col-xl-8">
+      <div class="{% block journey_column %}col-12 col-lg-9 col-xl-8{% endblock journey_column %}">
+        {# A journey with its own template (journeys.py, `template`) replaces this block #}
+        {% block journey_body %}
         {% if intro %}
         <div class="mb-5" data-journey-intro>
           {% for paragraph in intro %}
@@ -129,6 +131,7 @@
           </ul>
         </div>
         {% endif %}
+        {% endblock journey_body %}
 
         {% if next_journey %}
         <div class="border-top pt-5 mt-4">

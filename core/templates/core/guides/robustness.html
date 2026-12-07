@@ -1,0 +1,557 @@
+{% extends "core/journey-detail.html" %}
+{% comment %}
+User guide of the robustness assessment tool, the "robustness-guide" journey in
+core/views/journeys.py. Reference material with tables, so it has its own template
+instead of steps; the header and the "Up next" card come from journey-detail.html.
+Each numbered part of the guide is a card; the layout follows the design the
+documentation owner provided, in the platform's own components and colours.
+{% endcomment %}
+
+{% block head %}
+{{ block.super }}
+<style>
+  .rg-section-number { font-size: 1.25rem; line-height: 1; letter-spacing: -.02em; }
+  .rg-label { letter-spacing: .06em; }
+  .rg-step-number { width: 40px; height: 40px; }
+  .rg-arrow-list > li + li { border-top: 1px solid var(--phoenix-border-color-translucent); }
+  .rg-code pre { max-height: none; }
+  .rg-guide code { white-space: nowrap; }
+  .rg-guide pre code { white-space: pre; }
+  .rg-numbers td:first-child { font-weight: 600; }
+  /* "On this page": the sections down the right, the one being read marked */
+  .rg-guide > [id] { scroll-margin-top: calc(var(--phoenix-navbar-top-height) + 1.5rem); }
+  .rg-toc { position: sticky; top: calc(var(--phoenix-navbar-top-height) + 1.5rem); }
+  .rg-toc a { display: flex; gap: .75rem; padding: .4rem 0 .4rem 1rem; margin-bottom: .35rem;
+              border-left: 2px solid var(--phoenix-border-color); color: var(--phoenix-secondary-color);
+              text-decoration: none; }
+  .rg-toc a:hover { color: var(--phoenix-emphasis-color); }
+  .rg-toc a .rg-toc-number { color: var(--phoenix-primary); }
+  .rg-toc a.active { border-left-color: var(--phoenix-primary); color: var(--phoenix-emphasis-color); font-weight: 600; }
+</style>
+{% endblock head %}
+
+{# Tables and card grids need the full width, not the reading column of the step guides #}
+{% block journey_column %}col-12{% endblock journey_column %}
+
+{% block journey_body %}
+<div class="row g-5">
+<div class="col-12 col-xl-9">
+<div class="rg-guide text-body-secondary fs-8-5" data-robustness-guide>
+
+  <p class="mb-5">This guide is for people who have a trained ML model and want to know how easily it can be fooled. No background in adversarial robustness is needed.</p>
+
+  {# 01 ------------------------------------------------------------------ #}
+  <div class="card border border-translucent mb-5" id="idea">
+    <div class="card-body p-4 p-lg-5">
+      <div class="d-flex align-items-baseline gap-3 border-bottom border-translucent pb-3 mb-4">
+        <span class="rg-section-number fw-bolder text-primary">01</span>
+        <h3 class="fw-bolder text-body-emphasis fs-8 mb-0">The idea in one minute</h3>
+      </div>
+      <p class="text-body-emphasis mb-3">A model can be accurate on normal data and still be fragile. A tiny, deliberate change to the input (an "attack") can make it give a very different answer.</p>
+      <p class="mb-3">This tool does that to your model on purpose and measures what happens:</p>
+      <div class="row row-cols-1 row-cols-md-3 g-3 mb-3">
+        <div class="col"><div class="border border-translucent rounded-2 h-100 p-3">
+          <span class="d-block text-uppercase text-primary fs-10 rg-label mb-2">Step 1</span>
+          <span class="text-body-emphasis">It takes a sample of your data.</span>
+        </div></div>
+        <div class="col"><div class="border border-translucent rounded-2 h-100 p-3">
+          <span class="d-block text-uppercase text-primary fs-10 rg-label mb-2">Step 2</span>
+          <span class="text-body-emphasis">It nudges each input a little, in the way most likely to confuse the model.</span>
+        </div></div>
+        <div class="col"><div class="border border-translucent rounded-2 h-100 p-3">
+          <span class="d-block text-uppercase text-primary fs-10 rg-label mb-2">Step 3</span>
+          <span class="text-body-emphasis">It compares the model's answers before and after.</span>
+        </div></div>
+      </div>
+      <p class="fw-semibold text-body-emphasis mb-4">If the answers barely change, your model is robust. If they change a lot, it is fragile.</p>
+
+      <h4 class="fw-bolder text-body-emphasis fs-8-5 mb-3">You give the tool three things:</h4>
+      <div class="row row-cols-1 row-cols-md-3 g-3 mb-3">
+        <div class="col"><div class="card border border-translucent h-100"><div class="card-body p-3">
+          <h5 class="fw-bolder text-body-emphasis fs-8-5 mb-1">A model</h5>
+          <p class="fs-9 mb-0">A model registered in MLflow</p>
+        </div></div></div>
+        <div class="col"><div class="card border border-translucent h-100"><div class="card-body p-3">
+          <h5 class="fw-bolder text-body-emphasis fs-8-5 mb-1">A dataset</h5>
+          <p class="fs-9 mb-0">A CSV file with feature columns and the target column(s)</p>
+        </div></div></div>
+        <div class="col"><div class="card border border-translucent h-100"><div class="card-body p-3">
+          <h5 class="fw-bolder text-body-emphasis fs-8-5 mb-1">A config file</h5>
+          <p class="fs-9 mb-0">A short YAML file saying what to test and how hard to push</p>
+        </div></div></div>
+      </div>
+      <p class="mb-0">You get back a report with numbers and charts.</p>
+    </div>
+  </div>
+
+  {# 02 ------------------------------------------------------------------ #}
+  <div class="card border border-translucent mb-5" id="terms">
+    <div class="card-body p-4 p-lg-5">
+      <div class="d-flex align-items-baseline gap-3 border-bottom border-translucent pb-3 mb-4">
+        <span class="rg-section-number fw-bolder text-primary">02</span>
+        <h3 class="fw-bolder text-body-emphasis fs-8 mb-0">Words you will see</h3>
+      </div>
+      <dl class="row row-cols-1 row-cols-md-2 g-3 mb-0">
+        <div class="col"><div class="border border-translucent rounded-2 h-100 p-3">
+          <dt class="fw-bold text-body-emphasis mb-1">Attack</dt>
+          <dd class="fs-9 mb-0">A method for nudging the inputs to confuse the model (FGSM, PGD, ...).</dd>
+        </div></div>
+        <div class="col"><div class="border border-translucent rounded-2 h-100 p-3">
+          <dt class="fw-bold text-body-emphasis mb-1">Epsilon (ε)</dt>
+          <dd class="fs-9 mb-0">How big the nudge may be. Bigger epsilon is a stronger test. Typical values are 0.01 to 0.1.</dd>
+        </div></div>
+        <div class="col"><div class="border border-translucent rounded-2 h-100 p-3">
+          <dt class="fw-bold text-body-emphasis mb-1">clip_values</dt>
+          <dd class="fs-9 mb-0">The valid range of your input values. Nudged inputs are never allowed outside it.</dd>
+        </div></div>
+        <div class="col"><div class="border border-translucent rounded-2 h-100 p-3">
+          <dt class="fw-bold text-body-emphasis mb-1">White-box attack</dt>
+          <dd class="fs-9 mb-0">The attack can look inside the model (it uses gradients). Stronger, but needs a PyTorch or scikit-learn style model.</dd>
+        </div></div>
+        <div class="col"><div class="border border-translucent rounded-2 h-100 p-3">
+          <dt class="fw-bold text-body-emphasis mb-1">Black-box attack</dt>
+          <dd class="fs-9 mb-0">The attack only sends inputs and reads answers. It works on any model but needs more queries.</dd>
+        </div></div>
+        <div class="col"><div class="border border-translucent rounded-2 h-100 p-3">
+          <dt class="fw-bold text-body-emphasis mb-1">Clean vs. adversarial</dt>
+          <dd class="fs-9 mb-0">"Clean" is the original data. "Adversarial" is the nudged data.</dd>
+        </div></div>
+      </dl>
+    </div>
+  </div>
+
+  {# 03 ------------------------------------------------------------------ #}
+  <div class="card border border-translucent mb-5" id="data-range">
+    <div class="card-body p-4 p-lg-5">
+      <div class="d-flex align-items-baseline gap-3 border-bottom border-translucent pb-3 mb-4">
+        <span class="rg-section-number fw-bolder text-primary">03</span>
+        <h3 class="fw-bolder text-body-emphasis fs-8 mb-0">Before you start: check your data range</h3>
+      </div>
+      <p class="text-body-emphasis mb-3">Most users only need to get this one setting right: <code>clip_values</code> and <code>epsilon</code>.</p>
+      <ul class="rg-arrow-list list-unstyled border-top border-bottom border-translucent mb-4">
+        <li class="d-flex gap-3 py-3"><span class="fas fa-arrow-right text-primary fs-10 mt-1" aria-hidden="true"></span><span>If your model's inputs are scaled to 0 to 1 (for example with MinMax scaling), use <code>clip_values: [0.0, 1.0]</code>. Then <code>epsilon: 0.05</code> means "change each value by at most 5% of its range".</span></li>
+        <li class="d-flex gap-3 py-3"><span class="fas fa-arrow-right text-primary fs-10 mt-1" aria-hidden="true"></span><span>If your inputs are in a different range (for example standardized, or raw units), do not use [0, 1]. Use the real minimum and maximum of your data, and choose epsilon as a small fraction of that range.</span></li>
+        <li class="d-flex gap-3 py-3"><span class="fas fa-arrow-right text-primary fs-10 mt-1" aria-hidden="true"></span><span>If your model has its own scaler built in, the tool applies it for you. You give it the raw data.</span></li>
+        <li class="d-flex gap-3 py-3"><span class="fas fa-arrow-right text-primary fs-10 mt-1" aria-hidden="true"></span><span>If you leave <code>clip_values</code> out, the tool guesses it from your data and logs a warning. Set it yourself when you can.</span></li>
+      </ul>
+
+      <div class="bg-primary-subtle border border-primary-subtle rounded-2 p-4 mb-3">
+        <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+          <span class="badge badge-phoenix badge-phoenix-primary fs-10">Important</span>
+          <h4 class="fw-bolder text-body-emphasis fs-8-5 mb-0">What epsilon means depends on the attack</h4>
+        </div>
+        <p class="text-body-emphasis mb-3">This is the most important thing to know when comparing results.</p>
+        <div class="table-responsive mb-3">
+          <table class="table table-sm fs-9 mb-0">
+            <thead><tr class="text-uppercase fs-10 rg-label"><th>Attacks</th><th>Where epsilon is applied</th><th>What it means</th></tr></thead>
+            <tbody>
+              <tr><td><code>fgsm</code>, <code>pgd</code>, <code>bim</code></td><td>The model's input space, after its built-in scaler (if any)</td><td>With a MinMax scaler, 0.05 is 5% of each feature's range</td></tr>
+              <tr><td><code>bayesian</code>, <code>random_search</code>, <code>differential_evolution</code>, <code>cma_es</code></td><td>Your raw data units</td><td>0.05 is an absolute change of 0.05 in each column</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="text-body-emphasis fs-9 mb-0">For a model with a scaler and features of very different sizes (for example floor area in the thousands next to 0/1 indicators), the same epsilon is a very large test for white-box attacks and a very small one for black-box attacks on the large features. <strong>Do not compare white-box and black-box numbers at the same epsilon directly. Compare attacks within the same group.</strong></p>
+      </div>
+      <p class="fs-9 mb-0">The <code>input_space</code> field in the config is currently informational only. It does not change which space an attack uses.</p>
+    </div>
+  </div>
+
+  {# 04 ------------------------------------------------------------------ #}
+  <div class="card border border-translucent mb-5" id="step-by-step">
+    <div class="card-body p-4 p-lg-5">
+      <div class="d-flex align-items-baseline gap-3 border-bottom border-translucent pb-3 mb-4">
+        <span class="rg-section-number fw-bolder text-primary">04</span>
+        <h3 class="fw-bolder text-body-emphasis fs-8 mb-0">Step by step</h3>
+      </div>
+
+      <ol class="list-unstyled mb-0">
+        {# Step 1 #}
+        <li class="d-flex gap-3">
+          <div class="d-flex flex-column align-items-center flex-shrink-0">
+            <span class="rg-step-number d-flex align-items-center justify-content-center rounded-circle bg-primary text-white fw-bold" aria-hidden="true">1</span>
+            <span class="flex-grow-1 border-start border-2 border-translucent my-2"></span>
+          </div>
+          <div class="flex-1 min-w-0 pb-5">
+            <h4 class="fw-bolder text-body-emphasis fs-8-5 mt-2 mb-3">Put your model in MLflow</h4>
+            <p class="text-body-emphasis mb-3">The tool loads models from MLflow, so your model must be logged there. Register it, so every test can be tied to a specific version.</p>
+            <div class="rg-code border border-translucent rounded-2 overflow-hidden mb-3">
+              <div class="d-flex align-items-center justify-content-between bg-body-highlight border-bottom border-translucent px-3 py-2">
+                <span class="text-uppercase text-body-tertiary fs-10 rg-label">Python</span>
+                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fs-9" data-rg-copy="rg-code-python"><span class="fas fa-copy me-1" aria-hidden="true"></span>Copy</button>
+              </div>
+              <pre class="bg-body-highlight p-3 fs-9 mb-0" id="rg-code-python"><code>import mlflow
+import mlflow.sklearn
+from mlflow.models.signature import infer_signature
+
+X_sample = X_train[:10]
+signature = infer_signature(X_sample, model.predict(X_sample))
+
+mlflow.set_tracking_uri("https://mlflow.energy-guard.eu")
+mlflow.set_experiment("my_experiment")
+
+with mlflow.start_run() as run:
+    mlflow.sklearn.log_model(
+        sk_model=model,
+        artifact_path="model",
+        signature=signature,          # lets the tool check your column names
+        input_example=X_sample,
+        registered_model_name="my-model",   # creates "my-model", version 1, 2, ...
+    )</code></pre>
+            </div>
+            <p class="mb-3">Use the logging function for your framework: <code>mlflow.sklearn</code>, <code>mlflow.pytorch</code>, <code>mlflow.xgboost</code>, <code>mlflow.lightgbm</code> or <code>mlflow.tensorflow</code>. Native logging lets the tool use the stronger white-box attacks where they are supported. For models with custom preprocessing, log a custom pyfunc model. Only black-box attacks work with those.</p>
+            <p class="mb-0">Then note the model address. It looks like <code>models:/my-model/1</code>, where 1 is the version. You can also find it in the MLflow UI under Models.</p>
+          </div>
+        </li>
+
+        {# Step 2 #}
+        <li class="d-flex gap-3">
+          <div class="d-flex flex-column align-items-center flex-shrink-0">
+            <span class="rg-step-number d-flex align-items-center justify-content-center rounded-circle bg-primary text-white fw-bold" aria-hidden="true">2</span>
+            <span class="flex-grow-1 border-start border-2 border-translucent my-2"></span>
+          </div>
+          <div class="flex-1 min-w-0 pb-5">
+            <h4 class="fw-bolder text-body-emphasis fs-8-5 mt-2 mb-3">Write the config file</h4>
+            <p class="text-body-emphasis mb-3">Copy this, then change the marked lines.</p>
+            <div class="rg-code border border-translucent rounded-2 overflow-hidden mb-3">
+              <div class="d-flex align-items-center justify-content-between bg-body-highlight border-bottom border-translucent px-3 py-2">
+                <span class="text-uppercase text-body-tertiary fs-10 rg-label">config.yaml</span>
+                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fs-9" data-rg-copy="rg-code-yaml"><span class="fas fa-copy me-1" aria-hidden="true"></span>Copy</button>
+              </div>
+              <pre class="bg-body-highlight p-3 fs-9 mb-0" id="rg-code-yaml"><code>name: my_first_test                  # any name you like
+description: How robust is my model?
+
+dataset:
+  path: data/my_data.csv             # your CSV
+  target_column: target              # the column the model predicts
+                                     # (use target_columns: [a, b] for several outputs)
+model:
+  backend: mlflow
+  task_type: classification          # or: regression
+  mlflow_model_uri: models:/my-model/1     # registered model and version
+  clip_values: [0.0, 1.0]            # valid input range (see section 3)
+
+robustness:
+  attacks:
+    - type: fgsm                     # quick first check
+      epsilon: 0.05
+    - type: pgd                      # stronger, slower
+      epsilon: 0.05
+      eps_step: 0.01
+      max_iter: 20
+  sample_size: 50                    # how many rows to attack</code></pre>
+            </div>
+            <p class="mb-4">The same config, ready to copy, is in <code>examples/configs/template.yaml</code>. More examples are in <code>examples/configs/</code>.</p>
+
+            <h5 class="fw-bolder text-body-emphasis fs-8-5 mb-2">Which attacks should I pick?</h5>
+            <div class="table-responsive mb-2">
+              <table class="table table-sm fs-9 mb-0">
+                <thead><tr class="text-uppercase fs-10 rg-label"><th>Your situation</th><th>Use</th></tr></thead>
+                <tbody>
+                  <tr><td>Not sure, first run</td><td><code>fgsm</code> and <code>pgd</code></td></tr>
+                  <tr><td>PyTorch or scikit-learn model</td><td><code>fgsm</code>, <code>pgd</code>, <code>bim</code> (white-box)</td></tr>
+                  <tr><td>Pyfunc or custom model, or no gradients</td><td><code>bayesian</code>, <code>differential_evolution</code> (black-box)</td></tr>
+                  <tr><td>XGBoost or LightGBM</td><td><code>bayesian</code>, <code>differential_evolution</code> (black-box only)</td></tr>
+                  <tr><td>Regression, no gradients</td><td><code>bayesian</code>, <code>differential_evolution</code>, <code>random_search</code></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="fs-9 mb-0">If an attack cannot run on your model, the run still finishes and the error for that attack is recorded in the results. Check the log for ERROR lines.</p>
+          </div>
+        </li>
+
+        {# Step 3 #}
+        <li class="d-flex gap-3">
+          <div class="d-flex flex-column align-items-center flex-shrink-0">
+            <span class="rg-step-number d-flex align-items-center justify-content-center rounded-circle bg-primary text-white fw-bold" aria-hidden="true">3</span>
+          </div>
+          <div class="flex-1 min-w-0">
+            <h4 class="fw-bolder text-body-emphasis fs-8-5 mt-2 mb-3">Run it</h4>
+            <p class="text-body-emphasis mb-0">Open the EnergyGuard dashboard. Choose <strong>Upload configuration</strong>, select your YAML file and start the evaluation. The results page opens when it finishes.</p>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </div>
+
+  {# 05 ------------------------------------------------------------------ #}
+  <div class="card border border-translucent mb-5" id="results">
+    <div class="card-body p-4 p-lg-5">
+      <div class="d-flex align-items-baseline gap-3 border-bottom border-translucent pb-3 mb-4">
+        <span class="rg-section-number fw-bolder text-primary">05</span>
+        <h3 class="fw-bolder text-body-emphasis fs-8 mb-0">Reading the results</h3>
+      </div>
+
+      <h4 class="fw-bolder text-body-emphasis fs-8-5 mb-3">The report</h4>
+      <p class="text-body-emphasis mb-3">After you upload the config, the web interface shows a processing page and then the Robustness Report.</p>
+      <p class="fs-9 mb-4"><strong class="text-body-emphasis">Which attack is shown:</strong> the report summarises one attack, the first one listed in your config (at its most damaging epsilon), except that if any black-box attack ran, only black-box attacks are considered, and if the first listed attack is not among those considered or failed, the most damaging one is shown instead.</p>
+
+      <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 mb-3">
+        <div class="col"><div class="border border-translucent rounded-2 h-100 p-3">
+          <span class="d-block text-uppercase text-primary fs-10 rg-label mb-2">Part 01</span>
+          <h5 class="fw-bolder text-body-emphasis fs-8-5 mb-2">Performance Summary</h5>
+          <p class="fs-9 mb-0">Accuracy (classification) or error: MSE, RMSE, MAE (regression), on the original data, under attack, and the difference. This is the main result. It shows one attack, named in the report.</p>
+        </div></div>
+        <div class="col"><div class="border border-translucent rounded-2 h-100 p-3">
+          <span class="d-block text-uppercase text-primary fs-10 rg-label mb-2">Part 02</span>
+          <h5 class="fw-bolder text-body-emphasis fs-8-5 mb-2">Clean vs Adversarial Metrics</h5>
+          <p class="fs-9 mb-0">The same comparison as a chart.</p>
+        </div></div>
+        <div class="col"><div class="border border-translucent rounded-2 h-100 p-3">
+          <span class="d-block text-uppercase text-primary fs-10 rg-label mb-2">Part 03</span>
+          <h5 class="fw-bolder text-body-emphasis fs-8-5 mb-2">Feature Perturbation</h5>
+          <p class="fs-9 mb-0">Which input columns the attack changed the most.</p>
+        </div></div>
+        <div class="col"><div class="border border-translucent rounded-2 h-100 p-3">
+          <span class="d-block text-uppercase text-primary fs-10 rg-label mb-2">Part 04</span>
+          <h5 class="fw-bolder text-body-emphasis fs-8-5 mb-2">Clean vs Adversarial Predictions</h5>
+          <p class="fs-9 mb-0">For each sample, how far the prediction moved. Tall bars are the most sensitive samples. Percentages can be very large when the original prediction is close to 0.</p>
+        </div></div>
+        <div class="col"><div class="border border-translucent rounded-2 h-100 p-3">
+          <span class="d-block text-uppercase text-primary fs-10 rg-label mb-2">Part 05</span>
+          <h5 class="fw-bolder text-body-emphasis fs-8-5 mb-2">Robustness Curve</h5>
+          <p class="fs-9 mb-0">How the error grows as the change gets bigger. Only shown when the config has the same attack at several epsilon values.</p>
+        </div></div>
+        <div class="col"><div class="border border-translucent rounded-2 h-100 p-3">
+          <span class="d-block text-uppercase text-primary fs-10 rg-label mb-2">Part 06</span>
+          <h5 class="fw-bolder text-body-emphasis fs-8-5 mb-2">Attack Efficiency</h5>
+          <p class="fs-9 mb-0">How quickly a black-box attack succeeds, by number of queries. Only shown for black-box attacks.</p>
+        </div></div>
+        <div class="col"><div class="border border-translucent rounded-2 h-100 p-3">
+          <span class="d-block text-uppercase text-primary fs-10 rg-label mb-2">Part 07</span>
+          <h5 class="fw-bolder text-body-emphasis fs-8-5 mb-2">Downloads</h5>
+          <p class="fs-9 mb-0">Download Report (the full results as JSON) and one CSV per attack with the changed inputs and both predictions.</p>
+        </div></div>
+      </div>
+      <p class="fs-9 mb-3">Every run also keeps the exact configuration it used (<code>config_resolved.yaml</code>), so a result can be traced back to the model version and the settings.</p>
+
+      <div class="border border-translucent rounded-2 p-4 mb-5">
+        <span class="badge badge-phoenix badge-phoenix-info fs-10 mb-2">Example</span>
+        <p class="text-body-emphasis mb-0">A day-ahead energy forecaster (168 hours in, 24 hours out) tested with a change of at most 5% on every input hour: the forecast error (RMSE) rose from 0.137 to 0.202 with FGSM (+47%) and to 0.218 with PGD (+59%). In plain words: small changes to last week's data move tomorrow's forecast noticeably.</p>
+      </div>
+
+      <h4 class="fw-bolder text-body-emphasis fs-8-5 mb-3">The numbers</h4>
+      <div class="mb-3 p-3">
+        <h5 class="text-uppercase text-body-emphasis fs-9-5 rg-label mb-3">Classification</h5>
+          <div class="table-responsive ms-4">
+            <table class="table table-sm fs-9 mb-0 rg-numbers">
+              <thead><tr class="text-uppercase fs-10 rg-label"><th style="width:22%;">Number</th><th>Meaning</th><th style="width:22%;">Good looks like</th></tr></thead>
+              <tbody>
+                <tr><td>Clean accuracy</td><td>Accuracy on the original data</td><td><span class="badge badge-phoenix badge-phoenix-success">High</span></td></tr>
+                <tr><td>Robust accuracy</td><td>Accuracy on the attacked data</td><td><span class="badge badge-phoenix badge-phoenix-success text-wrap text-start">Close to clean accuracy</span></td></tr>
+                <tr><td>Accuracy drop</td><td>Clean minus robust accuracy</td><td><span class="badge badge-phoenix badge-phoenix-success">Small</span></td></tr>
+                <tr><td>Attack success rate</td><td>Share of samples whose predicted class the attack changed. For untargeted attacks, robust accuracy and success rate are two views of the same thing</td><td><span class="badge badge-phoenix badge-phoenix-success">Low</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+      </div>
+      <div class="mb-3 p-3">
+        <h5 class="text-uppercase text-body-emphasis fs-9-5 rg-label mb-3">Regression</h5>
+          <div class="table-responsive ms-4">
+            <table class="table table-sm fs-9 mb-0 rg-numbers">
+              <thead><tr class="text-uppercase fs-10 rg-label"><th style="width:22%;">Number</th><th>Meaning</th><th style="width:22%;">Good looks like</th></tr></thead>
+              <tbody>
+                <tr><td>Clean MSE / RMSE / MAE</td><td>Error against the true values on the original data. Context for everything else</td><td><span class="badge badge-phoenix badge-phoenix-success">Low</span></td></tr>
+                <tr><td>Adversarial MSE / RMSE / MAE and the increase</td><td>The same errors on the attacked data, and how much they grew</td><td><span class="badge badge-phoenix badge-phoenix-success">Small increase</span></td></tr>
+                <tr><td>Baseline R²</td><td>How well the model fits the original data (1 is perfect)</td><td><span class="badge badge-phoenix badge-phoenix-success">Close to 1</span></td></tr>
+                <tr><td>Mean / max prediction shift</td><td>How far the predictions moved under the attack</td><td><span class="badge badge-phoenix badge-phoenix-success">Small</span></td></tr>
+                <tr><td>Attack success rate</td><td>Share of samples whose prediction moved by more than 1%</td><td><span class="badge badge-phoenix badge-phoenix-success">Low</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+      </div>
+      <div class="mb-3 p-3">
+        <h5 class="text-uppercase text-body-emphasis fs-9-5 rg-label mb-3">Every attack</h5>
+          <div class="table-responsive ms-4">
+            <table class="table table-sm fs-9 mb-0 rg-numbers">
+              <thead><tr class="text-uppercase fs-10 rg-label"><th style="width:22%;">Number</th><th>Meaning</th></tr></thead>
+              <tbody>
+                <tr><td>Average / max perturbation</td><td>How much the inputs were actually changed, in the space the attack works in (see section 3). Never more than epsilon</td></tr>
+                <tr><td>Queries (black-box)</td><td>How many times the attack asked the model for a prediction</td></tr>
+              </tbody>
+            </table>
+          </div>
+      </div>
+
+      <div class="bg-primary-subtle border border-primary-subtle rounded-2 p-4">
+        <span class="badge badge-phoenix badge-phoenix-primary fs-10 mb-2">Rule of thumb</span>
+        <p class="text-body-emphasis mb-0">A small drop at a small epsilon is good. A large drop at a small epsilon means the model is fragile. Try several epsilon values to see where it starts to break. A black-box attack that finds nothing within its query budget does not prove the model is safe: it is a lower bound on the worst case.</p>
+      </div>
+    </div>
+  </div>
+
+  {# 06 ------------------------------------------------------------------ #}
+  <div class="card border border-translucent mb-5" id="supported">
+    <div class="card-body p-4 p-lg-5">
+      <div class="d-flex align-items-baseline gap-3 border-bottom border-translucent pb-3 mb-4">
+        <span class="rg-section-number fw-bolder text-primary">06</span>
+        <h3 class="fw-bolder text-body-emphasis fs-8 mb-0">What is supported</h3>
+      </div>
+
+      <div class="d-flex align-items-center flex-wrap gap-2 mb-4">
+        <span class="fw-bold text-body-emphasis me-1">Task types:</span>
+        <span class="badge badge-phoenix badge-phoenix-secondary fs-10">classification</span>
+        <span class="badge badge-phoenix badge-phoenix-secondary fs-10">regression</span>
+        <span class="badge badge-phoenix badge-phoenix-secondary fs-10">multi-output regression</span>
+      </div>
+
+      <h4 class="fw-bolder text-body-emphasis fs-8-5 mb-3">Attacks</h4>
+      <div class="table-responsive mb-3">
+        <table class="table table-sm fs-9 mb-0">
+          <thead><tr class="text-uppercase fs-10 rg-label"><th style="width:24%;">Attack</th><th style="width:14%;">Type</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td><code>fgsm</code></td><td><span class="badge badge-phoenix badge-phoenix-primary">White-box</span></td><td>One quick step. Good first check.</td></tr>
+            <tr><td><code>pgd</code></td><td><span class="badge badge-phoenix badge-phoenix-primary">White-box</span></td><td>Many small steps. Stronger and slower. Uses <code>eps_step</code> and <code>max_iter</code>.</td></tr>
+            <tr><td><code>bim</code></td><td><span class="badge badge-phoenix badge-phoenix-primary">White-box</span></td><td>Iterative version of FGSM.</td></tr>
+            <tr><td><code>bayesian</code></td><td><span class="badge badge-phoenix badge-phoenix-secondary">Black-box</span></td><td>Efficient with a small query budget. Works for classification and regression.</td></tr>
+            <tr><td><code>differential_evolution</code></td><td><span class="badge badge-phoenix badge-phoenix-secondary">Black-box</span></td><td>Evolutionary search inside the epsilon bounds. Works for classification and regression, including tree models.</td></tr>
+            <tr><td><code>cma_es</code></td><td><span class="badge badge-phoenix badge-phoenix-secondary">Black-box</span></td><td>Evolution strategy (CMA-ES) inside the epsilon bounds. Works for classification and regression, including tree models.</td></tr>
+            <tr><td><code>random_search</code></td><td><span class="badge badge-phoenix badge-phoenix-secondary">Black-box</span></td><td>Simple baseline and sanity check.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="row row-cols-1 row-cols-md-2 g-3 mb-5">
+        <div class="col"><div class="border border-translucent rounded-2 h-100 p-3">
+          <h5 class="fw-bolder text-body-emphasis fs-8-5 mb-2">Black-box budget</h5>
+          <p class="fs-9 mb-0">Use <code>query_budget_per_sample</code> (for example 100) with <code>query_budget_auto: false</code> to keep runs short. Black-box attacks with <code>sample_size: 20</code> and the automatic budget can take several minutes.</p>
+        </div></div>
+        <div class="col"><div class="border border-translucent rounded-2 h-100 p-3">
+          <h5 class="fw-bolder text-body-emphasis fs-8-5 mb-2">Regression objective</h5>
+          <p class="fs-9 mb-0">For regression, every attack (white-box and black-box) tries to maximise the error against the true targets (MSE). The error therefore does not decrease for any sample in the black-box attacks.</p>
+        </div></div>
+      </div>
+
+      <h4 class="fw-bolder text-body-emphasis fs-8-5 mb-3">Model types and attacks</h4>
+      <div class="table-responsive mb-3">
+        <table class="table table-sm fs-9 mb-0">
+          <thead><tr class="text-uppercase fs-10 rg-label"><th style="width:24%;">Model</th><th>White-box (<code>fgsm</code>, <code>pgd</code>, <code>bim</code>)</th><th>Black-box (<code>bayesian</code>, <code>differential_evolution</code>, <code>cma_es</code>, <code>random_search</code>)</th></tr></thead>
+          <tbody>
+            <tr><td>PyTorch classifier or regressor</td><td><span class="badge badge-phoenix badge-phoenix-success">Yes</span></td><td><span class="badge badge-phoenix badge-phoenix-success">Yes</span></td></tr>
+            <tr><td>scikit-learn</td><td><span class="badge badge-phoenix badge-phoenix-warning">Depends on the model type</span></td><td><span class="badge badge-phoenix badge-phoenix-success">Yes</span></td></tr>
+            <tr><td>XGBoost</td><td><span class="badge badge-phoenix badge-phoenix-danger text-wrap text-start">No (trees have no gradients)</span></td><td><span class="badge badge-phoenix badge-phoenix-success">Yes</span></td></tr>
+            <tr><td>LightGBM</td><td><span class="badge badge-phoenix badge-phoenix-danger">No</span></td><td><span class="badge badge-phoenix badge-phoenix-success">Yes</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="fs-9 mb-2">XGBoost and LightGBM models must be logged to MLflow with <code>mlflow.xgboost</code> or <code>mlflow.lightgbm</code>. The two packages must be installed in the environment that runs the tool (they are in <code>robustness-backend/requirements.txt</code>).</p>
+      <p class="fs-9 mb-0">The data must be tabular (a CSV file). Images are not supported.</p>
+    </div>
+  </div>
+
+  {# 07 ------------------------------------------------------------------ #}
+  <div class="card border border-translucent mb-0" id="problems">
+    <div class="card-body p-4 p-lg-5">
+      <div class="d-flex align-items-baseline gap-3 border-bottom border-translucent pb-3 mb-4">
+        <span class="rg-section-number fw-bolder text-primary">07</span>
+        <h3 class="fw-bolder text-body-emphasis fs-8 mb-0">Common problems</h3>
+      </div>
+      {# Every answer starts folded; a click opens it #}
+      <div class="accordion" id="rg-problems">
+        <div class="accordion-item">
+          <h5 class="accordion-header"><button class="accordion-button collapsed fs-8-5 fw-bolder" type="button" data-bs-toggle="collapse" data-bs-target="#rg-problem-1" aria-expanded="false" aria-controls="rg-problem-1">Feature count or column mismatch</button></h5>
+          <div class="accordion-collapse collapse" id="rg-problem-1"><div class="accordion-body fs-9 pt-0"><code>feature_columns</code> does not match what the model was trained on. Check the names and their order.</div></div>
+        </div>
+        <div class="accordion-item">
+          <h5 class="accordion-header"><button class="accordion-button collapsed fs-8-5 fw-bolder" type="button" data-bs-toggle="collapse" data-bs-target="#rg-problem-2" aria-expanded="false" aria-controls="rg-problem-2">Results look unrealistic or the attack seems too weak or strong</button></h5>
+          <div class="accordion-collapse collapse" id="rg-problem-2"><div class="accordion-body fs-9 pt-0"><code>clip_values</code> or <code>epsilon</code> does not match your data range (section 3).</div></div>
+        </div>
+        <div class="accordion-item">
+          <h5 class="accordion-header"><button class="accordion-button collapsed fs-8-5 fw-bolder" type="button" data-bs-toggle="collapse" data-bs-target="#rg-problem-3" aria-expanded="false" aria-controls="rg-problem-3">"Requires gradients", LossGradientsMixin or an attack is skipped</button></h5>
+          <div class="accordion-collapse collapse" id="rg-problem-3"><div class="accordion-body fs-9 pt-0">The model has no gradients (trees, custom pyfunc). Use <code>bayesian</code> or <code>differential_evolution</code>.</div></div>
+        </div>
+        <div class="accordion-item">
+          <h5 class="accordion-header"><button class="accordion-button collapsed fs-8-5 fw-bolder" type="button" data-bs-toggle="collapse" data-bs-target="#rg-problem-4" aria-expanded="false" aria-controls="rg-problem-4">The log says "Supports gradients: True" but FGSM fails</button></h5>
+          <div class="accordion-collapse collapse" id="rg-problem-4"><div class="accordion-body fs-9 pt-0">That message only means an ART wrapper exists, not that it has gradients. Tree models always fail on white-box attacks.</div></div>
+        </div>
+        <div class="accordion-item">
+          <h5 class="accordion-header"><button class="accordion-button collapsed fs-8-5 fw-bolder" type="button" data-bs-toggle="collapse" data-bs-target="#rg-problem-5" aria-expanded="false" aria-controls="rg-problem-5">The run says "completed successfully" but there are no results for an attack</button></h5>
+          <div class="accordion-collapse collapse" id="rg-problem-5"><div class="accordion-body fs-9 pt-0">A failed attack is recorded as an error inside the results and does not stop the run. Look for ERROR in the log.</div></div>
+        </div>
+        <div class="accordion-item">
+          <h5 class="accordion-header"><button class="accordion-button collapsed fs-8-5 fw-bolder" type="button" data-bs-toggle="collapse" data-bs-target="#rg-problem-6" aria-expanded="false" aria-controls="rg-problem-6"><code class="me-1">No module named ...</code> when loading a PyTorch model</button></h5>
+          <div class="accordion-collapse collapse" id="rg-problem-6"><div class="accordion-body fs-9 pt-0">The model was saved with a custom class that is not importable. Re-log it with its code, or run the tool from a checkout that includes the model's module.</div></div>
+        </div>
+        <div class="accordion-item">
+          <h5 class="accordion-header"><button class="accordion-button collapsed fs-8-5 fw-bolder" type="button" data-bs-toggle="collapse" data-bs-target="#rg-problem-7" aria-expanded="false" aria-controls="rg-problem-7">Model not found in MLflow</button></h5>
+          <div class="accordion-collapse collapse" id="rg-problem-7"><div class="accordion-body fs-9 pt-0">Check the model name and version, and your MLflow login. Credentials go in the environment (<code>MLFLOW_TRACKING_USERNAME</code> and <code>MLFLOW_TRACKING_PASSWORD</code>) or in the repository <code>.env</code> file.</div></div>
+        </div>
+        <div class="accordion-item">
+          <h5 class="accordion-header"><button class="accordion-button collapsed fs-8-5 fw-bolder" type="button" data-bs-toggle="collapse" data-bs-target="#rg-problem-8" aria-expanded="false" aria-controls="rg-problem-8">Run takes very long</button></h5>
+          <div class="accordion-collapse collapse" id="rg-problem-8"><div class="accordion-body fs-9 pt-0">Reduce <code>sample_size</code>, or use fewer or faster attacks. Black-box attacks need many queries.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+{# Wide screens only: below xl the column would squeeze the tables #}
+<aside class="col-xl-3 d-none d-xl-block">
+  <nav class="rg-toc fs-9" id="rg-toc" aria-label="On this page">
+    <h6 class="text-uppercase text-body-tertiary fw-semibold fs-10 rg-label mb-3">On this page</h6>
+    <a href="#idea"><span class="rg-toc-number">01</span><span>The idea in one minute</span></a>
+    <a href="#terms"><span class="rg-toc-number">02</span><span>Words you will see</span></a>
+    <a href="#data-range"><span class="rg-toc-number">03</span><span>Check your data range</span></a>
+    <a href="#step-by-step"><span class="rg-toc-number">04</span><span>Step by step</span></a>
+    <a href="#results"><span class="rg-toc-number">05</span><span>Reading the results</span></a>
+    <a href="#supported"><span class="rg-toc-number">06</span><span>What is supported</span></a>
+    <a href="#problems"><span class="rg-toc-number">07</span><span>Common problems</span></a>
+  </nav>
+</aside>
+</div>
+{% endblock journey_body %}
+
+{% block scripts %}
+{{ block.super }}
+<script>
+(function () {
+  // "Copy" on the code samples: copies the sample, says so for a moment.
+  document.querySelectorAll('[data-rg-copy]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var code = document.getElementById(button.dataset.rgCopy);
+      if (!code || !navigator.clipboard) return;
+      navigator.clipboard.writeText(code.textContent).then(function () {
+        var original = button.innerHTML;
+        button.innerHTML = '<span class="fas fa-check me-1" aria-hidden="true"></span>Copied';
+        setTimeout(function () { button.innerHTML = original; }, 1500);
+      });
+    });
+  });
+
+  // "On this page": mark the section whose top was passed last, as the page scrolls.
+  var links = Array.prototype.slice.call(document.querySelectorAll('#rg-toc a'));
+  var sections = links.map(function (link) { return document.querySelector(link.getAttribute('href')); });
+  function markCurrent() {
+    var offset = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--phoenix-navbar-top-height')) * 16 + 40;
+    var current = 0;
+    sections.forEach(function (section, index) {
+      if (section && section.getBoundingClientRect().top - offset <= 0) current = index;
+    });
+    // At the bottom of the page the last sections never reach the top: mark the last one.
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) current = sections.length - 1;
+    links.forEach(function (link, index) {
+      link.classList.toggle('active', index === current);
+      if (index === current) link.setAttribute('aria-current', 'true'); else link.removeAttribute('aria-current');
+    });
+  }
+  // The page's layout makes a plain #anchor jump scroll the wrong element and push the
+  // top navbar down, so the window is scrolled here, below the navbar.
+  links.forEach(function (link, index) {
+    link.addEventListener('click', function (event) {
+      var section = sections[index];
+      if (!section) return;
+      event.preventDefault();
+      var navbar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--phoenix-navbar-top-height')) * 16;
+      window.scrollTo({ top: window.scrollY + section.getBoundingClientRect().top - navbar - 24, behavior: 'smooth' });
+      history.replaceState(null, '', link.getAttribute('href'));
+    });
+  });
+  if (links.length) {
+    window.addEventListener('scroll', markCurrent, { passive: true });
+    window.addEventListener('resize', markCurrent);
+    markCurrent();
+  }
+})();
+</script>
+{% endblock scripts %}

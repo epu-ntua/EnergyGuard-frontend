@@ -226,7 +226,7 @@ class JourneysViewTests(TestCase):
         for journey in JOURNEYS:
             response = self.client.get(journey_url(journey))
             self.assertEqual(response.status_code, 200)
-            for step in journey["steps"]:
+            for step in journey.get("steps", []):
                 self.assertContains(response, step["title"])
                 if step.get("link"):
                     self.assertContains(response, reverse(step["link"]["url_name"], kwargs=step["link"].get("kwargs")))
@@ -286,6 +286,10 @@ class JourneysViewTests(TestCase):
             "unknown step field": dict(guide, steps=[dict(guide["steps"][0], reslut="typo")]),
             "extra without a title": dict(guide, extras=[{"body": ["text"]}]),
             "link to an unknown journey": dict(guide, notes=["See [this](journey:no-such-journey)."]),
+            "template and steps": dict(guide, template="core/guides/robustness.html"),
+            "unknown template": dict(
+                {k: v for k, v in guide.items() if k != "steps"}, template="core/guides/no-such-guide.html"
+            ),
         }
         quick_start = JOURNEYS_BY_SLUG[QUICK_START_SLUG]
         for name, broken in cases.items():
@@ -293,6 +297,32 @@ class JourneysViewTests(TestCase):
                 with self.assertRaises(ImproperlyConfigured):
                     _validate_journeys([quick_start, broken])
         _validate_journeys(JOURNEYS)  # the real list passes
+
+    def test_journey_with_its_own_template_keeps_the_journey_page_around_it(self):
+        self.client.force_login(self.user)
+        guide = JOURNEYS_BY_SLUG["robustness-guide"]
+        response = self.client.get(journey_url(guide))
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "core/guides/robustness.html")
+        html = response.content.decode()
+        self.assertIn(f"{guide['title']}</h2>", html)
+        self.assertIn(guide["duration"], html)
+        self.assertIn("data-robustness-guide", html)
+        self.assertIn("<table", html)
+        # Its own content replaces the numbered steps
+        self.assertNotIn(">Steps</h6>", html)
+
+    def test_card_of_a_journey_without_steps_shows_no_step_count(self):
+        self.client.force_login(self.user)
+        html = self.client.get(reverse("how_to_guides")).content.decode()
+        self.assertNotIn("0 steps", html)
+        guide = JOURNEYS_BY_SLUG["robustness-guide"]
+        self.assertIn(f"{guide['duration']} · {guide['tools']}", html)
+
+    def test_assessment_guide_links_to_the_robustness_guide(self):
+        self.client.force_login(self.user)
+        html = self.client.get(journey_url(JOURNEYS_BY_SLUG["assess-project"])).content.decode()
+        self.assertIn(f'href="{journey_url(JOURNEYS_BY_SLUG["robustness-guide"])}"', html)
 
     def test_journey_is_not_found_under_the_other_section(self):
         self.client.force_login(self.user)
@@ -308,7 +338,7 @@ class JourneysViewTests(TestCase):
 
     def test_every_step_image_exists_and_has_alt_text(self):
         for journey in JOURNEYS:
-            for step in journey["steps"]:
+            for step in journey.get("steps", []):
                 for image in step.get("images", []):
                     self.assertIsNotNone(finders.find(image["src"]), image["src"])
                     self.assertTrue(image.get("alt"), image["src"])
