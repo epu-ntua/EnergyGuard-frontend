@@ -1,5 +1,6 @@
 import datetime
 import json
+import re
 import subprocess
 from collections import Counter
 from unittest.mock import patch
@@ -311,6 +312,23 @@ class JourneysViewTests(TestCase):
         self.assertIn("<table", html)
         # Its own content replaces the numbered steps
         self.assertNotIn(">Steps</h6>", html)
+
+    def test_every_journey_page_has_the_on_this_page_pane_and_its_entries(self):
+        self.client.force_login(self.user)
+        for journey in JOURNEYS:
+            with self.subTest(journey=journey["slug"]):
+                html = self.client.get(journey_url(journey)).content.decode()
+                self.assertEqual(html.count("data-doc-toc-column"), 1)
+                self.assertIn("assets/js/doc-toc.js", html)
+                ids = re.findall(r'id="([^"]+)"[^>]*data-toc-label="[^"]+"', html)
+                self.assertEqual(len(ids), len(set(ids)), "pane entries need unique ids")
+                if journey.get("steps"):
+                    self.assertEqual(ids[: len(journey["steps"])], [f"step-{n}" for n in range(1, len(journey["steps"]) + 1)])
+        robustness = self.client.get(journey_url(JOURNEYS_BY_SLUG["robustness-guide"])).content.decode()
+        self.assertEqual(
+            re.findall(r'id="([^"]+)" data-toc-number', robustness),
+            ["idea", "terms", "data-range", "step-by-step", "results", "supported", "problems"],
+        )
 
     def test_card_of_a_journey_without_steps_shows_no_step_count(self):
         self.client.force_login(self.user)

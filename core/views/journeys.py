@@ -37,6 +37,13 @@ with tables, gives a `template` instead of `steps`: its page keeps the header an
 "Up next" card of core/journey-detail.html and fills the journey_body block of that
 template with its own content. Its card says no number of steps.
 
+"On this page" (core/partials/doc-toc.html, static/assets/js/doc-toc.js) lists every
+element of a journey page with an id and a data-toc-label, and shows on xl screens when
+the page is longer than two screens. journey-detail.html labels the steps, "More you can
+do" and "Good to know". A journey with its own template labels its own sections, or it
+has no pane. Its journey_column and journey_toc blocks are set together, so that the
+two columns add up to 12 (core/guides/robustness.html: col-xl-9 and col-xl-3).
+
 _validate_journeys checks the fields when the module is imported: an unknown field, a
 paragraph field that is not a list of strings, or a link to an unknown journey stops
 the start-up.

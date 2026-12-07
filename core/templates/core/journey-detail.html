@@ -5,11 +5,13 @@
 
 {% block head %}
 <link href="{% static 'vendors/glightbox/glightbox.min.css' %}" rel="stylesheet">
+<link href="{% static 'assets/css/doc-toc.css' %}" rel="stylesheet">
 {% endblock head %}
 
 {% block scripts %}
 {# Loaded before DOMContentLoaded, when phoenix.js binds GLightbox to the [data-gallery] links #}
 <script src="{% static 'vendors/glightbox/glightbox.min.js' %}"></script>
+<script src="{% static 'assets/js/doc-toc.js' %}"></script>
 {% endblock scripts %}
 
 {% block content %}
@@ -75,7 +77,7 @@
         <h6 class="text-uppercase text-body-tertiary fw-bolder fs-9 mb-1" style="letter-spacing:.04em;">Steps</h6>
         <ol class="list-unstyled mb-0">
           {% for step in steps %}
-          <li class="d-flex align-items-start gap-3 py-4{% if not forloop.last %} border-bottom{% endif %}" data-journey-step>
+          <li class="d-flex align-items-start gap-3 py-4{% if not forloop.last %} border-bottom{% endif %}" id="step-{{ forloop.counter }}" data-toc-label="{{ step.title }}" data-toc-number="{{ forloop.counter }}" data-journey-step>
             <span class="d-flex align-items-center justify-content-center flex-shrink-0 rounded-circle bg-primary-subtle text-primary fw-bold fs-9" style="width:30px;height:30px;" aria-hidden="true">{{ forloop.counter }}</span>
             <div class="flex-1 min-w-0">
               <h3 class="fw-bolder text-body-emphasis mb-2 fs-8-5">{{ step.title }}{% if step.optional %} <span class="badge badge-phoenix badge-phoenix-secondary fs-10 ms-1 align-middle">Optional</span>{% endif %}</h3>
@@ -105,7 +107,7 @@
         </ol>
 
         {% if extras %}
-        <div class="border-top pt-5 mt-4" data-journey-extras>
+        <div class="border-top pt-5 mt-4" id="more-you-can-do" data-toc-label="More you can do" data-journey-extras>
           <h6 class="text-uppercase text-body-tertiary fw-bolder fs-9 mb-1" style="letter-spacing:.04em;">More you can do</h6>
           {% for extra in extras %}
           <div class="py-4{% if not forloop.last %} border-bottom{% endif %}">
@@ -122,7 +124,7 @@
         {% endif %}
 
         {% if notes %}
-        <div class="border-top pt-5 mt-4" data-journey-notes>
+        <div class="border-top pt-5 mt-4" id="good-to-know" data-toc-label="Good to know" data-journey-notes>
           <h6 class="text-uppercase text-body-tertiary fw-bolder fs-9 mb-3" style="letter-spacing:.04em;">Good to know</h6>
           <ul class="text-body-secondary fs-8-5 ps-3 mb-0">
             {% for paragraph in notes %}
@@ -167,6 +169,7 @@
         </div>
         {% endif %}
       </div>
+      {% block journey_toc %}{% include "core/partials/doc-toc.html" with column_class="col-xl-3 offset-xl-1" %}{% endblock journey_toc %}
     </div>
 
   </div>

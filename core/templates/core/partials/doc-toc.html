@@ -1,0 +1,11 @@
+{% comment %}
+"On this page" pane of a documentation page. doc-toc.js fills it with the elements of
+the page that have an id and a data-toc-label, and shows it on xl screens when the page
+is longer than two screens. Hidden until then, so a short page never shows it.
+`column_class` sets the grid column of the pane.
+{% endcomment %}
+<aside class="{{ column_class }} d-none" data-doc-toc-column>
+  <nav class="doc-toc fs-9" data-doc-toc aria-label="On this page">
+    <h6 class="text-uppercase text-body-tertiary fw-semibold fs-10 mb-3" style="letter-spacing:.06em;">On this page</h6>
+  </nav>
+</aside>

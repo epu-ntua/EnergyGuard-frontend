@@ -1,0 +1,10 @@
+/* "On this page" pane of the documentation guides (core/partials/doc-toc.html, doc-toc.js) */
+.doc-toc { position: sticky; top: calc(var(--phoenix-navbar-top-height) + 1.5rem); }
+.doc-toc a { display: flex; gap: .75rem; padding: .4rem 0 .4rem 1rem; margin-bottom: .35rem;
+             border-left: 2px solid var(--phoenix-border-color); color: var(--phoenix-secondary-color);
+             text-decoration: none; }
+.doc-toc a:hover { color: var(--phoenix-emphasis-color); }
+.doc-toc .doc-toc-number { color: var(--phoenix-primary); flex-shrink: 0; }
+.doc-toc a.active { border-left-color: var(--phoenix-primary); color: var(--phoenix-emphasis-color); font-weight: 600; }
+/* A section reached from the pane gets the focus (doc-toc.js); no ring around the whole section */
+[data-toc-label][tabindex="-1"]:focus { outline: none; }

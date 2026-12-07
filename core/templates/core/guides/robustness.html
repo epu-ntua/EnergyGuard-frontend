@@ -18,30 +18,22 @@ documentation owner provided, in the platform's own components and colours.
   .rg-guide code { white-space: nowrap; }
   .rg-guide pre code { white-space: pre; }
   .rg-numbers td:first-child { font-weight: 600; }
-  /* "On this page": the sections down the right, the one being read marked */
-  .rg-guide > [id] { scroll-margin-top: calc(var(--phoenix-navbar-top-height) + 1.5rem); }
-  .rg-toc { position: sticky; top: calc(var(--phoenix-navbar-top-height) + 1.5rem); }
-  .rg-toc a { display: flex; gap: .75rem; padding: .4rem 0 .4rem 1rem; margin-bottom: .35rem;
-              border-left: 2px solid var(--phoenix-border-color); color: var(--phoenix-secondary-color);
-              text-decoration: none; }
-  .rg-toc a:hover { color: var(--phoenix-emphasis-color); }
-  .rg-toc a .rg-toc-number { color: var(--phoenix-primary); }
-  .rg-toc a.active { border-left-color: var(--phoenix-primary); color: var(--phoenix-emphasis-color); font-weight: 600; }
 </style>
 {% endblock head %}
 
-{# Tables and card grids need the full width, not the reading column of the step guides #}
-{% block journey_column %}col-12{% endblock journey_column %}
+{# Tables and card grids need more width than the reading column of the step guides #}
+{% block journey_column %}col-12 col-xl-9{% endblock journey_column %}
+
+{# "On this page" (core/partials/doc-toc.html) lists the sections below by their data-toc-label #}
+{% block journey_toc %}{% include "core/partials/doc-toc.html" with column_class="col-xl-3 ps-xl-5" %}{% endblock journey_toc %}
 
 {% block journey_body %}
-<div class="row g-5">
-<div class="col-12 col-xl-9">
 <div class="rg-guide text-body-secondary fs-8-5" data-robustness-guide>
 
   <p class="mb-5">This guide is for people who have a trained ML model and want to know how easily it can be fooled. No background in adversarial robustness is needed.</p>
 
   {# 01 ------------------------------------------------------------------ #}
-  <div class="card border border-translucent mb-5" id="idea">
+  <div class="card border border-translucent mb-5" id="idea" data-toc-number="01" data-toc-label="The idea in one minute">
     <div class="card-body p-4 p-lg-5">
       <div class="d-flex align-items-baseline gap-3 border-bottom border-translucent pb-3 mb-4">
         <span class="rg-section-number fw-bolder text-primary">01</span>
@@ -85,7 +77,7 @@ documentation owner provided, in the platform's own components and colours.
   </div>
 
   {# 02 ------------------------------------------------------------------ #}
-  <div class="card border border-translucent mb-5" id="terms">
+  <div class="card border border-translucent mb-5" id="terms" data-toc-number="02" data-toc-label="Words you will see">
     <div class="card-body p-4 p-lg-5">
       <div class="d-flex align-items-baseline gap-3 border-bottom border-translucent pb-3 mb-4">
         <span class="rg-section-number fw-bolder text-primary">02</span>
@@ -121,7 +113,7 @@ documentation owner provided, in the platform's own components and colours.
   </div>
 
   {# 03 ------------------------------------------------------------------ #}
-  <div class="card border border-translucent mb-5" id="data-range">
+  <div class="card border border-translucent mb-5" id="data-range" data-toc-number="03" data-toc-label="Check your data range">
     <div class="card-body p-4 p-lg-5">
       <div class="d-flex align-items-baseline gap-3 border-bottom border-translucent pb-3 mb-4">
         <span class="rg-section-number fw-bolder text-primary">03</span>
@@ -157,7 +149,7 @@ documentation owner provided, in the platform's own components and colours.
   </div>
 
   {# 04 ------------------------------------------------------------------ #}
-  <div class="card border border-translucent mb-5" id="step-by-step">
+  <div class="card border border-translucent mb-5" id="step-by-step" data-toc-number="04" data-toc-label="Step by step">
     <div class="card-body p-4 p-lg-5">
       <div class="d-flex align-items-baseline gap-3 border-bottom border-translucent pb-3 mb-4">
         <span class="rg-section-number fw-bolder text-primary">04</span>
@@ -274,7 +266,7 @@ robustness:
   </div>
 
   {# 05 ------------------------------------------------------------------ #}
-  <div class="card border border-translucent mb-5" id="results">
+  <div class="card border border-translucent mb-5" id="results" data-toc-number="05" data-toc-label="Reading the results">
     <div class="card-body p-4 p-lg-5">
       <div class="d-flex align-items-baseline gap-3 border-bottom border-translucent pb-3 mb-4">
         <span class="rg-section-number fw-bolder text-primary">05</span>
@@ -380,7 +372,7 @@ robustness:
   </div>
 
   {# 06 ------------------------------------------------------------------ #}
-  <div class="card border border-translucent mb-5" id="supported">
+  <div class="card border border-translucent mb-5" id="supported" data-toc-number="06" data-toc-label="What is supported">
     <div class="card-body p-4 p-lg-5">
       <div class="d-flex align-items-baseline gap-3 border-bottom border-translucent pb-3 mb-4">
         <span class="rg-section-number fw-bolder text-primary">06</span>
@@ -439,7 +431,7 @@ robustness:
   </div>
 
   {# 07 ------------------------------------------------------------------ #}
-  <div class="card border border-translucent mb-0" id="problems">
+  <div class="card border border-translucent mb-0" id="problems" data-toc-number="07" data-toc-label="Common problems">
     <div class="card-body p-4 p-lg-5">
       <div class="d-flex align-items-baseline gap-3 border-bottom border-translucent pb-3 mb-4">
         <span class="rg-section-number fw-bolder text-primary">07</span>
@@ -484,22 +476,6 @@ robustness:
   </div>
 
 </div>
-</div>
-
-{# Wide screens only: below xl the column would squeeze the tables #}
-<aside class="col-xl-3 d-none d-xl-block">
-  <nav class="rg-toc fs-9" id="rg-toc" aria-label="On this page">
-    <h6 class="text-uppercase text-body-tertiary fw-semibold fs-10 rg-label mb-3">On this page</h6>
-    <a href="#idea"><span class="rg-toc-number">01</span><span>The idea in one minute</span></a>
-    <a href="#terms"><span class="rg-toc-number">02</span><span>Words you will see</span></a>
-    <a href="#data-range"><span class="rg-toc-number">03</span><span>Check your data range</span></a>
-    <a href="#step-by-step"><span class="rg-toc-number">04</span><span>Step by step</span></a>
-    <a href="#results"><span class="rg-toc-number">05</span><span>Reading the results</span></a>
-    <a href="#supported"><span class="rg-toc-number">06</span><span>What is supported</span></a>
-    <a href="#problems"><span class="rg-toc-number">07</span><span>Common problems</span></a>
-  </nav>
-</aside>
-</div>
 {% endblock journey_body %}
 
 {% block scripts %}
@@ -518,40 +494,6 @@ robustness:
       });
     });
   });
-
-  // "On this page": mark the section whose top was passed last, as the page scrolls.
-  var links = Array.prototype.slice.call(document.querySelectorAll('#rg-toc a'));
-  var sections = links.map(function (link) { return document.querySelector(link.getAttribute('href')); });
-  function markCurrent() {
-    var offset = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--phoenix-navbar-top-height')) * 16 + 40;
-    var current = 0;
-    sections.forEach(function (section, index) {
-      if (section && section.getBoundingClientRect().top - offset <= 0) current = index;
-    });
-    // At the bottom of the page the last sections never reach the top: mark the last one.
-    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) current = sections.length - 1;
-    links.forEach(function (link, index) {
-      link.classList.toggle('active', index === current);
-      if (index === current) link.setAttribute('aria-current', 'true'); else link.removeAttribute('aria-current');
-    });
-  }
-  // The page's layout makes a plain #anchor jump scroll the wrong element and push the
-  // top navbar down, so the window is scrolled here, below the navbar.
-  links.forEach(function (link, index) {
-    link.addEventListener('click', function (event) {
-      var section = sections[index];
-      if (!section) return;
-      event.preventDefault();
-      var navbar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--phoenix-navbar-top-height')) * 16;
-      window.scrollTo({ top: window.scrollY + section.getBoundingClientRect().top - navbar - 24, behavior: 'smooth' });
-      history.replaceState(null, '', link.getAttribute('href'));
-    });
-  });
-  if (links.length) {
-    window.addEventListener('scroll', markCurrent, { passive: true });
-    window.addEventListener('resize', markCurrent);
-    markCurrent();
-  }
 })();
 </script>
 {% endblock scripts %}
