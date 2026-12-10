@@ -1,5 +1,6 @@
 import logging
 
+from allauth.account.adapter import DefaultAccountAdapter
 from allauth.exceptions import ImmediateHttpResponse
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 from django.core.mail import mail_admins
@@ -10,7 +11,19 @@ from .models import PreapprovedEmail
 logger = logging.getLogger(__name__)
 
 
+class LocalSignupClosedAdapter(DefaultAccountAdapter):
+    """Accounts are created in Keycloak only. A local sign-up would make an active
+    Django user with a password, skipping Keycloak, its 2FA and the admin approval."""
+
+    def is_open_for_signup(self, request):
+        return False
+
+
 class KeycloakApprovalAdapter(DefaultSocialAccountAdapter):
+
+    def is_open_for_signup(self, request, sociallogin):
+        # The default asks the account adapter, which is closed above
+        return True
 
     def pre_social_login(self, request, sociallogin):
         if sociallogin.is_existing and not sociallogin.user.is_active:

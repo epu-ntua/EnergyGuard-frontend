@@ -1,9 +1,40 @@
-from django.urls import path, reverse_lazy
+from allauth.account import views as allauth_account_views
+from allauth.socialaccount import views as allauth_social_views
+from django.urls import include, path, reverse_lazy
 from django.views.generic import RedirectView
 from accounts import views
 
-urlpatterns = [
-    path('login/', RedirectView.as_view(url=reverse_lazy('openid_connect_login', kwargs={'provider_id': 'keycloak'})), name='login'),
+_to_keycloak = RedirectView.as_view(url=reverse_lazy('openid_connect_login', kwargs={'provider_id': 'keycloak'}))
+
+# allauth's own pages are not included wholesale (no `include('allauth.urls')`): its local
+# sign-up, password, email and connection pages would let a user create or change a Django
+# login that skips Keycloak and its 2FA. Only what the Keycloak sign-in flow needs is routed.
+allauth_urlpatterns = [
+    # /accounts/oidc/<provider_id>/login/ and .../login/callback/; the callback is registered in Keycloak
+    path('', include('allauth.socialaccount.providers.openid_connect.urls')),
+    path('3rdparty/login/cancelled/', allauth_social_views.login_cancelled, name='socialaccount_login_cancelled'),
+    path('3rdparty/login/error/', allauth_social_views.login_error, name='socialaccount_login_error'),
+    # Shown when Keycloak's data is not enough to create the user automatically
+    path('3rdparty/signup/', allauth_social_views.signup, name='socialaccount_signup'),
+    path('inactive/', allauth_account_views.account_inactive, name='account_inactive'),
+]
+
+# Names allauth or its templates reverse. Their local pages are closed, so they send the
+# user to Keycloak instead; keeping the names avoids a NoReverseMatch error.
+closed_allauth_urlpatterns = [
+    path('login/', _to_keycloak, name='account_login'),
+    path('signup/', _to_keycloak, name='account_signup'),
+    path('password/reset/', _to_keycloak, name='account_reset_password'),
+    path('password/change/', _to_keycloak, name='account_change_password'),
+    path('password/set/', _to_keycloak, name='account_set_password'),
+    path('email/', _to_keycloak, name='account_email'),
+    path('confirm-email/', _to_keycloak, name='account_email_verification_sent'),
+    path('reauthenticate/', _to_keycloak, name='account_reauthenticate'),
+    path('3rdparty/', _to_keycloak, name='socialaccount_connections'),
+]
+
+urlpatterns = allauth_urlpatterns + closed_allauth_urlpatterns + [
+    path('login/', _to_keycloak, name='login'),
     path('pending-approval/', views.pending_approval, name='account_pending_approval'),
     path('logout/', views.keycloak_logout, name='account_logout'),
     path('front-channel-logout/', views.keycloak_front_channel_logout, name='keycloak_front_channel_logout'),

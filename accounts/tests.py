@@ -654,3 +654,103 @@ class PreapprovedEmailUserDeletionTests(TestCase):
         PreapprovedEmail.objects.create(email="staying@example.com")
         User.objects.create_user(email="Leaving@example.com", password="pw").delete()
         self.assertEqual(list(PreapprovedEmail.objects.values_list("email", flat=True)), ["staying@example.com"])
+
+
+class LocalAccountPagesClosedTests(TestCase):
+    """Sign-in, sign-up and every password or email change happen in Keycloak only:
+    allauth's local pages would create or change a Django login that skips Keycloak,
+    its 2FA and the admin approval."""
+
+    # allauth's local pages, as allauth.urls would serve them
+    CLOSED_PATHS = [
+        "/accounts/login/",
+        "/accounts/signup/",
+        "/accounts/password/reset/",
+        "/accounts/password/reset/done/",
+        "/accounts/password/reset/key/1-abc123/",
+        "/accounts/password/reset/key/done/",
+        "/accounts/password/change/",
+        "/accounts/password/set/",
+        "/accounts/email/",
+        "/accounts/confirm-email/",
+        "/accounts/confirm-email/abc123/",
+        "/accounts/reauthenticate/",
+        "/accounts/login/code/confirm/",
+        "/accounts/3rdparty/",
+        "/accounts/social/connections/",
+        "/accounts/social/signup/",
+    ]
+
+    def setUp(self):
+        self.keycloak_login = reverse("openid_connect_login", kwargs={"provider_id": "keycloak"})
+
+    def _assert_closed(self, path, method="get"):
+        response = getattr(self.client, method)(path)
+        if response.status_code != 404:
+            self.assertRedirects(response, self.keycloak_login, fetch_redirect_response=False,
+                                 msg_prefix=f"{method.upper()} {path}")
+
+    def test_local_pages_are_closed_when_signed_out(self):
+        for path in self.CLOSED_PATHS:
+            with self.subTest(path=path):
+                self._assert_closed(path)
+                self._assert_closed(path, "post")
+
+    def test_local_pages_are_closed_when_signed_in(self):
+        self.client.force_login(User.objects.create_user(email="member@example.com", password=None))
+        for path in self.CLOSED_PATHS:
+            with self.subTest(path=path):
+                self._assert_closed(path)
+                self._assert_closed(path, "post")
+
+    def test_signed_in_user_cannot_add_an_email_or_set_a_password(self):
+        from allauth.account.models import EmailAddress
+        user = User.objects.create_user(email="member@example.com", password=None)
+        self.client.force_login(user)
+        self.client.post("/accounts/email/", {"action_add": "", "email": "other@example.com"})
+        self.client.post("/accounts/password/set/", {"password1": "S0me-long-pass!", "password2": "S0me-long-pass!"})
+        user.refresh_from_db()
+        self.assertFalse(EmailAddress.objects.filter(email="other@example.com").exists())
+        self.assertFalse(user.has_usable_password())
+
+    def test_keycloak_urls_are_unchanged(self):
+        # The callback URL is registered in the Keycloak client; it must not move
+        self.assertEqual(self.keycloak_login, "/accounts/oidc/keycloak/login/")
+        self.assertEqual(reverse("openid_connect_callback", kwargs={"provider_id": "keycloak"}),
+                         "/accounts/oidc/keycloak/login/callback/")
+
+    def test_names_allauth_reverses_still_resolve(self):
+        for name in ["account_login", "account_signup", "account_inactive", "account_email_verification_sent",
+                     "socialaccount_signup", "socialaccount_login_cancelled", "socialaccount_login_error",
+                     "socialaccount_connections", "account_logout", "login"]:
+            with self.subTest(name=name):
+                reverse(name)
+
+    def test_signup_page_redirects_to_keycloak(self):
+        response = self.client.get("/accounts/signup/")
+        self.assertRedirects(response, self.keycloak_login, fetch_redirect_response=False)
+
+    def test_signup_post_creates_no_user(self):
+        self.client.post("/accounts/signup/", {
+            "username": "intruder", "email": "intruder@example.com", "password1": "S0me-long-pass!", "password2": "S0me-long-pass!",
+        })
+        self.assertFalse(User.objects.filter(email="intruder@example.com").exists())
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_password_reset_page_redirects_to_keycloak(self):
+        response = self.client.get("/accounts/password/reset/")
+        self.assertRedirects(response, self.keycloak_login, fetch_redirect_response=False)
+
+    def test_password_reset_post_sends_no_email(self):
+        from django.core import mail
+        User.objects.create_user(email="member@example.com", password=None)
+        self.client.post("/accounts/password/reset/", {"email": "member@example.com"})
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_local_signup_is_closed_but_keycloak_signup_stays_open(self):
+        from django.test import RequestFactory
+        from allauth.account.adapter import get_adapter
+        from accounts.adapter import KeycloakApprovalAdapter
+        request = RequestFactory().get("/")
+        self.assertFalse(get_adapter(request).is_open_for_signup(request))
+        self.assertTrue(KeycloakApprovalAdapter(request).is_open_for_signup(request, sociallogin=None))

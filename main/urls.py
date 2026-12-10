@@ -37,7 +37,7 @@ urlpatterns = [
     path('trustworthiness/', include('trustworthiness.urls', namespace='trustworthiness')),
     path('trustworthiness/code-analysis/', include('code_analysis.urls')),
     path('trustworthiness/robustness/', include('robustness.urls')),
-    path('accounts/', include('allauth.urls')),
+    # allauth.urls is not included: accounts.urls routes only the parts the Keycloak sign-in needs
     path('surveys/', include('questionnaire.config.urls')),
 ]
 

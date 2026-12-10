@@ -278,6 +278,7 @@ ACCOUNT_LOGOUT_ON_PASSWORD_CHANGE = True # Logout user from all sessions when pa
 SOCIALACCOUNT_LOGOUT = True  # Logout from social account when logging out from the site
 ACCOUNT_EMAIL_VERIFICATION = 'none'
 SOCIALACCOUNT_ADAPTER = 'accounts.adapter.KeycloakApprovalAdapter'
+ACCOUNT_ADAPTER = 'accounts.adapter.LocalSignupClosedAdapter'  # No local sign-up, accounts come from Keycloak
 
 # Emails for admin approval notifications (format: "Name:email@example.com")
 ADMINS = [
