@@ -198,11 +198,17 @@ def dt_save_result(request):
     # must use the email as the username to land files in the right directory.
     jupyterhub_username = request.user.email
 
+    open_error = 'The result was saved, but could not be opened in JupyterHub.'
     try:
-        provision_user_datasets(jupyterhub_username, {minio_prefix: dataset_local_name})
+        result = provision_user_datasets(jupyterhub_username, {minio_prefix: dataset_local_name})
     except requests.RequestException as exc:
         logger.error('Failed to provision DT result into JupyterHub for user %s: %s', request.user.pk, exc)
-        return JsonResponse({'error': 'The result was saved, but could not be opened in JupyterHub.'}, status=502)
+        return JsonResponse({'error': open_error}, status=502)
+    # The server answers 200 even when the copy fails, and lists it in "errors"
+    if result.get('errors'):
+        logger.error('Provision of DT result into JupyterHub for user %s reported errors: %s',
+                     request.user.pk, result['errors'])
+        return JsonResponse({'error': open_error}, status=502)
 
     jupyterhub_url = settings.JUPYTERHUB_URL.rstrip('/')
     redirect_url = f'{jupyterhub_url}/user/{jupyterhub_username}/lab'

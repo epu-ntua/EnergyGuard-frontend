@@ -5,6 +5,7 @@ import subprocess
 from collections import Counter
 from unittest.mock import MagicMock, patch
 
+from django.contrib.messages import get_messages
 from django.contrib.sessions.models import Session
 from django.contrib.staticfiles import finders
 from django.core import mail
@@ -13,6 +14,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from django_q.models import Task
+import requests
 
 from accounts.models import User
 from core.tasks import (
@@ -54,6 +56,18 @@ class AIModelsViewTests(TestCase):
         with patch("core.views.ai_models.AI_MODELS", broken_models):
             response = self.client.get(reverse("ai_models"))
         self.assertEqual(response.status_code, 200)
+
+    def test_load_button_needs_a_main_action(self):
+        """Without a cta the modal footer would show "Coming soon" next to the load button."""
+        from core.views.ai_models import _validate_ai_models
+
+        # An "available" card without a cta already fails as unreachable; a coming-soon one
+        # with a load button is what this check is for.
+        model = next(dict(m) for m in AI_MODELS if m.get("load_url_name"))
+        model.pop("cta_url_name")
+        model["badge"] = "coming_soon"
+        with self.assertRaisesMessage(ImproperlyConfigured, "load_url_name"):
+            _validate_ai_models([model])
 
     def _deeptsf_badge(self, has_role):
         self.client.force_login(self.user)
@@ -117,6 +131,79 @@ class StarterNotebookDownloadTests(TestCase):
         self.assertContains(response, "SMART Building Energy Demand (Tutorial)")
         self.assertContains(response, f'href="{self.url}"')
         self.assertNotContains(response, f'href="{self.url}" download')
+
+
+@override_settings(JUPYTERHUB_URL="https://hub.example.com/")
+class StarterNotebookLoadTests(TestCase):
+    ERROR = "The notebook could not be loaded into JupyterHub. Please try again later."
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            email="user@example.com", password="testpass123", is_active=True
+        )
+        self.url = reverse("starter_notebook_load")
+
+    def _post(self, **provision):
+        self.client.force_login(self.user)
+        with patch("core.views.ai_models.provision_user_datasets", **provision) as mock_provision:
+            response = self.client.post(self.url)
+        return response, mock_provision
+
+    def _assert_back_with_error(self, response):
+        self.assertRedirects(response, reverse("ai_models"), fetch_redirect_response=False)
+        self.assertEqual([str(m) for m in get_messages(response.wsgi_request)], [self.ERROR])
+
+    def test_requires_login(self):
+        self.assertEqual(self.client.post(self.url).status_code, 302)
+        self.assertFalse(self.client.post(self.url)["Location"].startswith("https://hub.example.com"))
+
+    def test_get_goes_back_to_ai_models_without_loading(self):
+        """A GET is the return from the login page after the session expired: no 405 page."""
+        self.client.force_login(self.user)
+        with patch("core.views.ai_models.provision_user_datasets") as mock_provision:
+            response = self.client.get(self.url)
+        self.assertRedirects(response, reverse("ai_models"), fetch_redirect_response=False)
+        mock_provision.assert_not_called()
+
+    def test_loads_the_notebook_and_opens_it_in_jupyterhub(self):
+        response, mock_provision = self._post(return_value={
+            "notebooks_provisioned": ["smart_building_forecasting.ipynb"], "errors": [],
+        })
+        mock_provision.assert_called_once_with(
+            "user@example.com", {}, notebooks=["smart_building_forecasting.ipynb"],
+        )
+        self.assertRedirects(
+            response,
+            "https://hub.example.com/user/user@example.com/lab/tree/notebooks/smart_building_forecasting.ipynb",
+            fetch_redirect_response=False,
+        )
+
+    def test_a_notebook_the_user_already_has_still_opens(self):
+        """The server keeps the user's copy and lists nothing as provisioned: not an error."""
+        response, _ = self._post(return_value={"notebooks_provisioned": [], "errors": []})
+        self.assertTrue(response["Location"].startswith("https://hub.example.com/user/"))
+
+    def test_errors_reported_by_the_server_go_back_with_a_message(self):
+        with self.assertLogs("core.views.ai_models", level="ERROR"):
+            response, _ = self._post(return_value={"notebooks_provisioned": [], "errors": ["not found"]})
+        self._assert_back_with_error(response)
+
+    def test_a_response_without_the_notebooks_list_is_not_a_success(self):
+        """provision_user_datasets returns {} for a non-JSON answer: the outcome is unknown."""
+        with self.assertLogs("core.views.ai_models", level="ERROR"):
+            response, _ = self._post(return_value={})
+        self._assert_back_with_error(response)
+
+    def test_server_unreachable_goes_back_with_a_message(self):
+        response, _ = self._post(side_effect=requests.RequestException("down"))
+        self._assert_back_with_error(response)
+
+    def test_card_shows_load_and_download(self):
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("ai_models"))
+        self.assertContains(response, f'<form method="post" action="{self.url}">')
+        self.assertContains(response, "Load notebook")
+        self.assertContains(response, "Download notebook")
 
 
 class DashboardAIModelsChartTests(TestCase):

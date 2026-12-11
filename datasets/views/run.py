@@ -1,4 +1,5 @@
 import json
+import logging
 
 import requests
 from django.conf import settings
@@ -10,6 +11,13 @@ from django.views.decorators.http import require_POST
 from projects.models import Project
 from ..services import provision_pilot_dataset, provision_user_datasets
 from ..models import Dataset
+
+logger = logging.getLogger(__name__)
+
+# Shown in the Load in Project modal. The details stay in the log: the request error
+# names the data management server's internal address, and the server's "errors"
+# name the MinIO prefix, which holds the dataset owner's email.
+LOAD_ERROR = "The dataset could not be loaded into JupyterHub. Please try again later."
 
 
 @login_required
@@ -44,10 +52,9 @@ def dataset_run(request, dataset_id):
         # management server which partner to fetch; it does the download itself.
         try:
             provision_pilot_dataset(jupyterhub_username, partner, dataset_local_name)
-        except requests.RequestException as exc:
-            return JsonResponse(
-                {"error": f"Failed to provision pilot dataset: {exc}"}, status=502
-            )
+        except requests.RequestException:
+            # Already logged by provision_pilot_dataset
+            return JsonResponse({"error": LOAD_ERROR}, status=502)
     else:
         if not dataset.data_file:
             return JsonResponse({"error": "This dataset has no data file."}, status=400)
@@ -57,15 +64,22 @@ def dataset_run(request, dataset_id):
         minio_prefix = "/".join(dataset.data_file.split("/")[:-1])
 
         try:
-            provision_user_datasets(
+            result = provision_user_datasets(
                 jupyterhub_username,
                 {minio_prefix: dataset_local_name},
                 notebooks=dataset.provision_notebooks,
             )
-        except requests.RequestException as exc:
-            return JsonResponse(
-                {"error": f"Failed to provision dataset: {exc}"}, status=502
+        except requests.RequestException:
+            # Already logged by provision_user_datasets
+            return JsonResponse({"error": LOAD_ERROR}, status=502)
+        # The server answers 200 even when the dataset fails to download or is
+        # empty in MinIO, and lists it in "errors"
+        if result.get("errors"):
+            logger.error(
+                "Provision of dataset %s for user %s reported errors: %s",
+                dataset.id, request.user.pk, result["errors"],
             )
+            return JsonResponse({"error": LOAD_ERROR}, status=502)
 
     dataset.projects.add(project)
 

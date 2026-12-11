@@ -25,5 +25,6 @@ urlpatterns = [
     path('ai-models/deeptsf/', views.deeptsf_detail, name='deeptsf_detail'),
     path('ai-models/tirex/', views.tirex_detail, name='tirex_detail'),
     path('ai-models/starter-notebook/download/', views.download_starter_notebook, name='starter_notebook_download'),
+    path('ai-models/starter-notebook/load/', views.load_starter_notebook, name='starter_notebook_load'),
     path('ai-models/request-access/', views.request_ai_model_access, name='ai_model_request_access'),
 ]

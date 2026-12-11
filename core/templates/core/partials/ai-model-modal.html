@@ -81,7 +81,7 @@
       <div class="modal-footer">
         <button type="button" class="btn btn-link text-body-tertiary" data-bs-dismiss="modal">Cancel</button>
         {% if model.cta_url %}
-        <a href="{{ model.cta_url }}" {% if model.cta_external %}target="_blank" rel="noopener noreferrer"{% endif %} class="btn btn-primary d-inline-flex align-items-center justify-content-center gap-2">
+        <a href="{{ model.cta_url }}" {% if model.cta_external %}target="_blank" rel="noopener noreferrer"{% endif %} class="btn {% if model.load_url %}btn-outline-primary{% else %}btn-primary{% endif %} d-inline-flex align-items-center justify-content-center gap-2">
           {{ model.cta_label|default:"Open Workspace" }} <span class="fas {% if model.cta_download %}fa-download{% else %}fa-arrow-right{% endif %}"></span>
         </a>
         {% elif model.request_access %}
@@ -94,6 +94,14 @@
         </form>
         {% else %}
         <span class="badge badge-phoenix badge-phoenix-secondary fs-10">Coming soon</span>
+        {% endif %}
+        {% if model.load_url %}
+        <form method="post" action="{{ model.load_url }}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary d-inline-flex align-items-center justify-content-center gap-2">
+            {{ model.load_label|default:"Load" }} <span class="fas fa-arrow-right"></span>
+          </button>
+        </form>
         {% endif %}
       </div>
     </div>

@@ -37,9 +37,16 @@ def dataset_edit(request, dataset_id):
             except Exception:
                 logger.exception("Could not drop JupyterHub cache of renamed dataset %s", dataset.pk)
             try:
-                provision_user_datasets(request.user.email, {minio_prefix: new_name})
+                result = provision_user_datasets(request.user.email, {minio_prefix: new_name})
             except Exception:
                 logger.exception("Could not re-provision renamed dataset %s in JupyterHub", dataset.pk)
+            else:
+                # The server answers 200 even when the dataset fails, and lists it in "errors"
+                if result.get("errors"):
+                    logger.error(
+                        "Re-provision of renamed dataset %s in JupyterHub reported errors: %s",
+                        dataset.pk, result["errors"],
+                    )
         if outcome == EditOutcome.REOPENED:
             messages.success(
                 request,
@@ -101,13 +108,22 @@ def dataset_delete(request, dataset_id):
         logger.exception("Failed to delete dataset '%s' (id=%s) from MinIO storage", dataset_name, dataset_id)
         if minio_prefix:
             try:
-                provision_user_datasets(username, {minio_prefix: dataset_name})
+                result = provision_user_datasets(username, {minio_prefix: dataset_name})
             except Exception:
-                logger.error(
-                    "Compensation failed: could not re-provision JupyterHub cache for dataset '%s' "
+                logger.exception(
+                    "Compensation failed: could not re-provision JupyterHub cache for dataset %s "
                     "(user %s) after MinIO delete failure — manual intervention required.",
-                    dataset_name, username,
+                    dataset_id, request.user.pk,
                 )
+            else:
+                # The server answers 200 even when the dataset fails, and lists it in "errors"
+                if result.get("errors"):
+                    logger.error(
+                        "Compensation failed: re-provision of JupyterHub cache for dataset %s "
+                        "(user %s) after MinIO delete failure reported errors — manual intervention "
+                        "required: %s",
+                        dataset_id, request.user.pk, result["errors"],
+                    )
         messages.error(request, "Dataset could not be deleted. Please try again or contact support if the issue persists.")
         return redirect("dataset_details", dataset_id=dataset_id)
 

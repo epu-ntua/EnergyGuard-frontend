@@ -48,3 +48,34 @@ class DatasetDeleteMinioTests(TestCase):
             'jane.doe@example.com', {'user_janedoeexamplecom/old-name': 'Renamed since upload'},
         )
         self.assertTrue(Dataset.objects.filter(pk=self.dataset.pk).exists())
+
+    def test_compensation_errors_reported_by_the_server_are_logged(self, delete_cache, provision, delete_objects):
+        """The server answers 200 with the failure in "errors": the compensation failed."""
+        delete_objects.side_effect = MinioUploadError('down')
+        provision.return_value = {'datasets_provisioned': [], 'errors': ['copy failed']}
+
+        with self.assertLogs('datasets.views.edit', level='ERROR') as logs:
+            self.client.post(reverse('dataset_delete', args=[self.dataset.pk]))
+
+        self.assertTrue(any('Compensation failed' in line for line in logs.output))
+
+    def test_compensation_exception_is_logged_with_its_traceback(self, delete_cache, provision, delete_objects):
+        delete_objects.side_effect = MinioUploadError('down')
+        provision.side_effect = RuntimeError('client bug')
+
+        with self.assertLogs('datasets.views.edit', level='ERROR') as logs:
+            self.client.post(reverse('dataset_delete', args=[self.dataset.pk]))
+
+        record = next(r for r in logs.records if 'Compensation failed' in r.getMessage())
+        self.assertIsNotNone(record.exc_info)
+        self.assertTrue(Dataset.objects.filter(pk=self.dataset.pk).exists())
+
+    def test_successful_compensation_is_not_reported_as_failed(self, delete_cache, provision, delete_objects):
+        delete_objects.side_effect = MinioUploadError('down')
+        provision.return_value = {'datasets_provisioned': ['x'], 'errors': []}
+
+        with self.assertLogs('datasets.views.edit', level='ERROR') as logs:
+            self.client.post(reverse('dataset_delete', args=[self.dataset.pk]))
+
+        # Only the MinIO failure itself is logged
+        self.assertFalse(any('Compensation failed' in line for line in logs.output))

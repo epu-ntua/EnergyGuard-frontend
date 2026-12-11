@@ -205,7 +205,7 @@ class PilotProvisioningTests(SimpleTestCase):
         request = RequestFactory().post(
             "/", data=json.dumps({"project_id": 3}), content_type="application/json"
         )
-        request.user = SimpleNamespace(email="theo@example.com")
+        request.user = SimpleNamespace(pk=5, email="theo@example.com")
 
         with patch.object(run_view, "get_object_or_404", side_effect=[dataset, project]), \
              patch.object(run_view, "provision_pilot_dataset") as mock_pilot, \
@@ -259,7 +259,7 @@ class ProvisionNotebooksTests(SimpleTestCase):
     def test_other_dataset_gets_none(self):
         self.assertEqual(_user_dataset("my data").provision_notebooks, [])
 
-    def _run(self, dataset):
+    def _run(self, dataset, provision_result=None, expected_status=200):
         from datasets.views import run as run_view
 
         dataset.id = 7
@@ -267,14 +267,34 @@ class ProvisionNotebooksTests(SimpleTestCase):
         request = RequestFactory().post(
             "/", data=json.dumps({"project_id": 3}), content_type="application/json"
         )
-        request.user = SimpleNamespace(email="theo@example.com")
+        request.user = SimpleNamespace(pk=5, email="theo@example.com")
+        if provision_result is None:
+            provision_result = {"datasets_provisioned": [], "notebooks_provisioned": [], "errors": []}
         with patch.object(run_view, "get_object_or_404", side_effect=[dataset, project]), \
-             patch.object(run_view, "provision_user_datasets") as mock_provision, \
-             patch.object(Dataset, "projects", create=True), \
+             patch.object(run_view, "provision_user_datasets", return_value=provision_result) as mock_provision, \
+             patch.object(Dataset, "projects", create=True) as mock_projects, \
              patch.object(run_view.settings, "JUPYTERHUB_URL", "https://hub.example.com"):
             response = run_view.dataset_run.__wrapped__.__wrapped__(request, 7)
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, expected_status)
+        self.mock_projects = mock_projects
+        self.response = response
         return mock_provision
+
+    def test_run_fails_when_the_server_reports_errors(self):
+        """The server answers 200 with the failure in "errors": not loaded, not attached,
+        and the MinIO prefix (with the owner's email) is not shown to the user."""
+        with self.assertLogs("datasets.views.run", level="ERROR"):
+            self._run(
+                _user_dataset("my data"),
+                provision_result={"datasets_provisioned": [], "errors": ["user_5/my data: empty in MinIO"]},
+                expected_status=502,
+            )
+        self.mock_projects.add.assert_not_called()
+        self.assertNotIn("user_5", self.response.content.decode())
+
+    def test_run_attaches_the_dataset_on_success(self):
+        self._run(_user_dataset("my data"))
+        self.mock_projects.add.assert_called_once()
 
     def test_run_sends_the_dataset_notebook(self):
         mock_provision = self._run(_user_dataset(NOTEBOOK_DATASET))
@@ -296,3 +316,62 @@ class ProvisionNotebooksTests(SimpleTestCase):
              patch.object(client.settings, "DATA_MANAGEMENT_SERVER_API_KEY", "k", create=True):
             client.provision_user_datasets("u@example.com", {"user_5/d": "d"})
         self.assertEqual(mock_post.call_args.kwargs["json"]["notebooks"], [])
+
+    def test_client_returns_the_server_response(self):
+        """The server lists failures in "errors" with a 200, so callers read the response."""
+        from datasets.services import data_management_client as client
+
+        response = MagicMock()
+        response.json.return_value = {"notebooks_provisioned": ["n.ipynb"], "errors": []}
+        with patch.object(client.requests, "post", return_value=response), \
+             patch.object(client.settings, "DATA_MANAGEMENT_SERVER_URL", "https://dms", create=True), \
+             patch.object(client.settings, "DATA_MANAGEMENT_SERVER_API_KEY", "k", create=True):
+            result = client.provision_user_datasets("u@example.com", {}, notebooks=["n.ipynb"])
+        self.assertEqual(result, {"notebooks_provisioned": ["n.ipynb"], "errors": []})
+
+    def test_client_returns_empty_dict_without_json(self):
+        from datasets.services import data_management_client as client
+
+        response = MagicMock()
+        response.json.side_effect = ValueError("no json")
+        with patch.object(client.requests, "post", return_value=response), \
+             patch.object(client.settings, "DATA_MANAGEMENT_SERVER_URL", "https://dms", create=True), \
+             patch.object(client.settings, "DATA_MANAGEMENT_SERVER_API_KEY", "k", create=True), \
+             self.assertLogs("datasets.services.data_management_client", level="WARNING"):
+            result = client.provision_user_datasets("u@example.com", {"user_5/d": "d"})
+        self.assertEqual(result, {})
+
+    def test_client_returns_empty_dict_for_json_that_is_not_an_object(self):
+        """Callers read the result with .get(): null or a list must not raise."""
+        from datasets.services import data_management_client as client
+
+        for payload in (None, ["n.ipynb"], "ok"):
+            response = MagicMock()
+            response.json.return_value = payload
+            with self.subTest(payload=payload), \
+                 patch.object(client.requests, "post", return_value=response), \
+                 patch.object(client.settings, "DATA_MANAGEMENT_SERVER_URL", "https://dms", create=True), \
+                 patch.object(client.settings, "DATA_MANAGEMENT_SERVER_API_KEY", "k", create=True), \
+                 self.assertLogs("datasets.services.data_management_client", level="WARNING"):
+                self.assertEqual(client.provision_user_datasets("u@example.com", {"user_5/d": "d"}), {})
+
+    def test_run_does_not_show_the_request_error(self):
+        """The request error names the data management server's internal address."""
+        import requests
+        from datasets.views import run as run_view
+
+        dataset = _user_dataset("my data")
+        dataset.id = 7
+        project = SimpleNamespace(id=3, can_edit=lambda user: True)
+        request = RequestFactory().post(
+            "/", data=json.dumps({"project_id": 3}), content_type="application/json"
+        )
+        request.user = SimpleNamespace(pk=5, email="theo@example.com")
+        error = requests.ConnectionError("http://172.17.0.1:6060/api/v1/provision/user refused")
+        with patch.object(run_view, "get_object_or_404", side_effect=[dataset, project]), \
+             patch.object(run_view, "provision_user_datasets", side_effect=error), \
+             patch.object(Dataset, "projects", create=True) as mock_projects:
+            response = run_view.dataset_run.__wrapped__.__wrapped__(request, 7)
+        self.assertEqual(response.status_code, 502)
+        self.assertEqual(json.loads(response.content), {"error": run_view.LOAD_ERROR})
+        mock_projects.add.assert_not_called()

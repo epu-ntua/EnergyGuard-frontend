@@ -117,14 +117,16 @@ JOURNEYS = [
                     'The Dashboard shows what the platform offers. Then, in Projects, choose "Add new '
                     'project", give it a name that starts with your name, for example "sam smart building '
                     'forecast", and choose the project type AI Model.',
-                    'Your runs are logged in an experiment of this project. You can use the default '
-                    'experiment or, in the project\'s Experiments table, choose "New experiment" to create '
-                    'one with your name in it.',
+                    'Your runs are logged in an experiment of this project, so create one for this tutorial. '
+                    'On the confirmation page, choose "Open project", then choose "New experiment" in the '
+                    'project\'s Experiments table and give the experiment a name with your name in it, for '
+                    'example "sam-smart-forecast".',
+                    '**Create experiments here, from the dashboard.** They cannot be created from the MLflow '
+                    'interface or from code in JupyterHub.',
                 ],
                 'link': {'label': 'Add new project', 'url_name': 'project_creation'},
-                'result': 'A confirmation page appears. Choose "Open project": its Experiments table shows '
-                          'the MLflow experiment created for it, named "<project name>-default", and any '
-                          'experiment you created.',
+                'result': 'Your project opens, and its Experiments table lists your experiment next to the '
+                          'default one created with the project, named "<project name>-default".',
             },
             {
                 'title': 'Open the tutorial dataset and load it into your project',
@@ -150,15 +152,20 @@ JOURNEYS = [
                 'body': [
                     'To know how good a model is, you need other models to compare it with, so the example '
                     'notebook trains three and logs each one.',
+                    # "Load notebook" provisions it with force_notebook_refresh false: a copy the user
+                    # already has is kept (core/views/ai_models.py, load_starter_notebook).
                     'In [AI Models](ai_models), open the "Smart Building Forecasting" card and choose '
-                    '"Download notebook". It is the example notebook of the tutorial dataset. In the file '
-                    'browser of JupyterHub, drag the downloaded smart_building_forecasting.ipynb into your '
-                    '"notebooks" folder. Keep that file name: section 8 of the notebook looks for the '
-                    'notebook by it.',
-                    'Open smart_building_forecasting.ipynb and keep the EnergyGuard kernel. In its Settings '
-                    'cell (section 1), set the name of your project\'s experiment, as shown in the Experiments table of '
-                    'your project. Then choose "Run All Cells" in the Run menu. The notebook needs no GPU '
-                    'and nothing to install, and it finishes in a few minutes.',
+                    '"Load notebook". The example notebook of the tutorial dataset, '
+                    'smart_building_forecasting.ipynb, is copied into your "notebooks" folder and '
+                    'JupyterHub opens on it. A sign-in page might appear first: click the sign-in button to '
+                    'continue. If you already have a notebook with that name '
+                    'there, your copy is kept as it is: to get a fresh copy, rename yours first and choose '
+                    '"Load notebook" again. Keep the file name: section 8 of the notebook finds the '
+                    'notebook by its file name.',
+                    'Keep the EnergyGuard kernel. In the Settings cell of the notebook (section 1), set the '
+                    'name of the experiment you created in step 1, exactly as the Experiments table of your '
+                    'project shows it. Then choose "Run All Cells" in the Run menu. The notebook needs no '
+                    'GPU and nothing to install, and it finishes in a few minutes.',
                     # TEST_SPLIT = 0.1 and the runs naive_seasonal, darts_linear_regression and
                     # darts_tide_mlp in the notebook. The neural network is there because FGSM and
                     # PGD need gradients.
@@ -169,12 +176,9 @@ JOURNEYS = [
                     'Section 8 of the notebook packs the notebook for the code analysis in step 8 of this '
                     'tutorial, and explains how to read its results.',
                     'With your own model, drag your notebook into the "notebooks" folder of the JupyterHub '
-                    'file browser. In it, set your project\'s experiment with mlflow.set_experiment and log '
-                    'each model you train as a separate run, with its metrics and the model itself '
-                    '(mlflow.<flavor>.log_model). No login or token is needed. '
-                    'To add another experiment to your project, use "New experiment" in its Experiments '
-                    'table. **Experiments cannot be created from the MLflow interface or from JupyterHub, '
-                    'only from the dashboard.**',
+                    'file browser. In it, select the experiment you created in step 1 with '
+                    'mlflow.set_experiment, and log each model you train as a separate run, with its '
+                    'metrics and the model itself (mlflow.<flavor>.log_model). No login or token is needed.',
                     '[Your first experiment](journey:first-experiment) shows the MLflow commands.',
                     '**The "datasets" folder is read-only**. Its files cannot be edited, deleted or saved over '
                     'from JupyterHub. If you need a modified copy of the data, save it in the "notebooks" '

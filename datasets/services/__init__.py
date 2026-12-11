@@ -11,7 +11,6 @@ from .data_management_client import (
     delete_dataset_cache,
     provision_pilot_dataset,
     provision_user_datasets,
-    sync_jupyterhub,
 )
 from .datalake import (
     PARTNER_DATABASES,
@@ -43,7 +42,6 @@ __all__ = [
     "delete_dataset_cache",
     "provision_pilot_dataset",
     "provision_user_datasets",
-    "sync_jupyterhub",
     "PARTNER_DATABASES",
     "PILOT_PARTNERS",
     "RAW_COLUMNS",

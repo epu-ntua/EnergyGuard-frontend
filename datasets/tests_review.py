@@ -422,3 +422,37 @@ class ReviewRoundTripTests(TestCase):
 
         dataset.refresh_from_db()
         self.assertEqual(dataset.status, Status.APPROVED)
+
+
+@mock.patch('datasets.services.review.async_task')
+@mock.patch('datasets.views.edit.delete_dataset_cache')
+class RenameReprovisionTests(TestCase):
+    """Renaming a dataset provisions it again in JupyterHub under the new name."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.owner = make_user('owner@example.com')
+
+    def setUp(self):
+        self.dataset = make_dataset('old-name', self.owner, visibility=False)
+        self.client.force_login(self.owner)
+
+    def rename(self, provision_result):
+        with mock.patch('datasets.views.edit.provision_user_datasets', return_value=provision_result) as provision:
+            response = self.client.post(reverse('dataset_edit', args=[self.dataset.pk]), {
+                'name': 'new-name', 'description': self.dataset.description, 'label': self.dataset.label,
+            })
+        provision.assert_called_once_with('owner@example.com', {'user_x/old-name': 'new-name'})
+        return response
+
+    def test_errors_reported_by_the_server_are_logged(self, delete_cache, async_task):
+        """The server answers 200 with the failure in "errors": the rename stands, the failure is logged."""
+        with self.assertLogs('datasets.views.edit', level='ERROR') as logs:
+            self.rename({'datasets_provisioned': [], 'errors': ['user_x/old-name: empty in MinIO']})
+        self.assertIn('reported errors', logs.output[0])
+        self.dataset.refresh_from_db()
+        self.assertEqual(self.dataset.name, 'new-name')
+
+    def test_success_logs_nothing(self, delete_cache, async_task):
+        with self.assertNoLogs('datasets.views.edit', level='ERROR'):
+            self.rename({'datasets_provisioned': ['user_x/old-name -> new-name'], 'errors': []})

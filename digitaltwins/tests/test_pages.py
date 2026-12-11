@@ -206,6 +206,18 @@ class SaveResultToJupyterTests(TestCase):
         self.assertEqual(response.status_code, 502)
         self.assertIn('could not be opened in JupyterHub', response.json()['error'])
 
+    def test_errors_reported_by_the_server_are_a_failure(self):
+        """The server answers 200 with the failure in "errors": the user is not sent to JupyterHub."""
+        run = record_run(user=self.user, twin_slug='engreen-antrodoco', operation='historical', inputs={}, result={})
+        self.dms.return_value = http_response(200, {'datasets_provisioned': [], 'errors': ['copy failed']})
+
+        with self.assertLogs('digitaltwins.pages', level='ERROR'):
+            response = self._save({'source': 'run', 'id': run.pk})
+
+        self.assertEqual(response.status_code, 502)
+        self.assertIn('could not be opened in JupyterHub', response.json()['error'])
+        self.assertNotIn('copy failed', response.content.decode())
+
 
 class PilotDatasetLinkTests(TestCase):
     """Overview pages link to the twin's pilot dataset by partner, not by an id

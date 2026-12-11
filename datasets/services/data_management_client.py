@@ -21,13 +21,19 @@ def _base_url() -> str:
 
 def provision_user_datasets(
     username: str, datasets: dict[str, str], notebooks: Iterable[str] = ()
-) -> None:
+) -> dict:
     """
     POST /api/v1/provision/user
 
     datasets: {minio_prefix: local_name}
     notebooks: notebook file names the server copies into the user's
-    "notebooks" folder (see Dataset.provision_notebooks).
+    "notebooks" folder (see Dataset.provision_notebooks). A notebook the user
+    already has is kept as it is: force_notebook_refresh is left at false.
+
+    Returns the server's response. The server answers 200 even when a dataset or
+    notebook fails, and lists the failures in "errors", so a caller that needs
+    the outcome must read it. A response that is not a JSON object is logged
+    and returned as {}.
     """
     try:
         response = requests.post(
@@ -44,6 +50,15 @@ def provision_user_datasets(
     except requests.RequestException as exc:
         logger.error("JupyterHub provision failed for user %s: %s", username, exc)
         raise
+    try:
+        result = response.json()
+    except ValueError:
+        result = None
+    # Callers read it with .get(): null, a list or a bare string would raise
+    if not isinstance(result, dict):
+        logger.warning("JupyterHub provision for user %s returned no JSON object", username)
+        return {}
+    return result
 
 
 def provision_pilot_dataset(
@@ -100,33 +115,3 @@ def delete_dataset_cache(username: str, dataset_local_name: str) -> None:
             exc,
         )
         raise
-
-
-def sync_jupyterhub(
-    username: str,
-    before: dict[str, str],
-    after: dict[str, str],
-) -> None:
-    """
-    Diff-based JupyterHub sync.
-
-    - added datasets   → provision_user_datasets
-    - removed datasets → delete_dataset_cache
-    """
-    added = {k: v for k, v in after.items() if k not in before}
-    removed = {k: v for k, v in before.items() if k not in after}
-
-    if not added and not removed:
-        return
-
-    if added:
-        try:
-            provision_user_datasets(username, added)
-        except requests.RequestException:
-            pass  # already logged in provision_user_datasets
-
-    for local_name in removed.values():
-        try:
-            delete_dataset_cache(username, local_name)
-        except requests.RequestException:
-            pass  # already logged in delete_dataset_cache

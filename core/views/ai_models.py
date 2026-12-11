@@ -9,9 +9,11 @@ from django.http import JsonResponse, StreamingHttpResponse
 from django.shortcuts import redirect, render
 from django.urls import NoReverseMatch, reverse
 from django.views.decorators.http import require_POST
+import requests
 
 from accounts.services.tokens import user_has_realm_role
 from core.services.object_storage import MinioUploadError, open_object_stream
+from datasets.services import provision_user_datasets
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +35,9 @@ ALLOWED_MODAL_SIZES = {'lg', 'xl'}
 STARTER_NOTEBOOK_BUCKET = 'notebooks'
 STARTER_NOTEBOOK_KEY = 'smart_building_forecasting.ipynb'
 STARTER_NOTEBOOK_FILENAME = 'smart_building_forecasting.ipynb'
+# "Load notebook" asks the data management server to copy the notebook into the user's
+# "notebooks" folder in JupyterHub. The server looks platform notebooks up by this name.
+STARTER_NOTEBOOK_PLATFORM_NAME = 'smart_building_forecasting.ipynb'
 
 # What each model does, for the AI Models Inventory chart on the dashboard. One category per model.
 CATEGORY_LABELS = {
@@ -125,7 +130,8 @@ AI_MODELS = [
         'details_heading': 'What this notebook does',
         'getting_started': [
             'In Datasets, load "SMART Building Energy Demand (Tutorial)" into your project.',
-            'Download the notebook and drag it into the "notebooks" folder of JupyterHub.',
+            'Choose "Load notebook": JupyterHub opens on it, in your "notebooks" folder. To keep a '
+            'copy on your computer, choose "Download notebook" instead.',
             'Follow the Quick start tutorial, which runs the notebook step by step.',
         ],
         'color': 'info',
@@ -133,6 +139,8 @@ AI_MODELS = [
         'image': 'assets/img/ai-models/thumbs/smart-building-forecasting.webp',
         'modal': True,
         'modal_size': 'lg',
+        'load_url_name': 'starter_notebook_load',
+        'load_label': 'Load notebook',
         'cta_url_name': 'starter_notebook_download',
         'cta_label': 'Download notebook',
         'cta_download': True,
@@ -241,6 +249,13 @@ def _validate_ai_models(models):
                 f"needs detail_url_name (with a hand-built request form) or modal=True"
             )
 
+        # The modal shows the load button next to the footer's main action, so a card with
+        # load_url_name needs one (a cta), or the footer would also say "Coming soon".
+        if model.get('load_url_name') and not (model.get('modal') and (model.get('cta_url_name') or model.get('cta_url'))):
+            raise ImproperlyConfigured(
+                f"AI_MODELS['{slug}'] sets load_url_name, which needs modal=True and a cta_url_name/cta_url"
+            )
+
         modal_size = model.get('modal_size', 'xl')
         if modal_size not in ALLOWED_MODAL_SIZES:
             raise ImproperlyConfigured(
@@ -276,6 +291,16 @@ def ai_models(request):
                 logger.exception(
                     "AI model '%s' references an unknown URL name '%s'; hiding its workspace link",
                     model['slug'], cta_url_name,
+                )
+
+        load_url_name = model.pop('load_url_name', None)
+        if load_url_name:
+            try:
+                model['load_url'] = reverse(load_url_name)
+            except NoReverseMatch:
+                logger.exception(
+                    "AI model '%s' references an unknown URL name '%s'; hiding its load button",
+                    model['slug'], load_url_name,
                 )
 
         detail_url_name = model.pop('detail_url_name', None)
@@ -352,6 +377,41 @@ def download_starter_notebook(request):
     if content_length is not None:
         response['Content-Length'] = content_length
     return response
+
+
+def _starter_notebook_loaded(user):
+    """Ask the data management server for the starter notebook; True only on a clear success.
+
+    The server answers 200 even when a notebook fails and lists it in "errors". It always
+    sends "notebooks_provisioned", empty when the user already had the notebook (their copy
+    is kept), so a response without it, such as the {} of a non-JSON answer, is not a success.
+    """
+    try:
+        # JupyterHub identifies users by email (OAuth), as in datasets.views.run
+        result = provision_user_datasets(user.email, {}, notebooks=[STARTER_NOTEBOOK_PLATFORM_NAME])
+    except requests.RequestException:
+        return False  # already logged by provision_user_datasets
+    if result.get('errors') or 'notebooks_provisioned' not in result:
+        logger.error("Starter notebook provision for user %s failed: %s", user.pk, result)
+        return False
+    return True
+
+
+@login_required
+def load_starter_notebook(request):
+    """Copy the starter notebook into the user's JupyterHub "notebooks" folder and open it
+    there. A copy the user already has is kept, with their edits."""
+    # Only the modal's form loads the notebook. A GET, such as the return from the login page
+    # after the session expired, goes back to AI Models, where the user can choose Load again.
+    if request.method != 'POST':
+        return redirect('ai_models')
+
+    if not _starter_notebook_loaded(request.user):
+        messages.error(request, "The notebook could not be loaded into JupyterHub. Please try again later.")
+        return redirect('ai_models')
+
+    jupyterhub_url = settings.JUPYTERHUB_URL.rstrip('/')
+    return redirect(f"{jupyterhub_url}/user/{request.user.email}/lab/tree/notebooks/{STARTER_NOTEBOOK_FILENAME}")
 
 
 @login_required
