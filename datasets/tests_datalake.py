@@ -236,15 +236,25 @@ def _user_dataset(name, *, published=True):
     )
 
 
-class ProvisionNotebooksTests(SimpleTestCase):
-    def test_published_tutorial_dataset_gets_its_notebook(self):
-        self.assertEqual(
-            _user_dataset(TUTORIAL_NAME).provision_notebooks,
-            ["smart_building_forecasting.ipynb"],
-        )
+class TutorialNotebookTests(SimpleTestCase):
+    def test_tutorial_dataset_gets_no_notebook(self):
+        """Its notebook is downloaded from the AI Models page, not copied with the data."""
+        self.assertEqual(_user_dataset(TUTORIAL_NAME).provision_notebooks, [])
 
-    def test_private_dataset_with_tutorial_name_gets_none(self):
-        self.assertEqual(_user_dataset(TUTORIAL_NAME, published=False).provision_notebooks, [])
+
+# PROVISION_NOTEBOOKS is empty now: the tutorial's notebook is downloaded from
+# the AI Models page. The mechanism is tested with an entry of its own.
+NOTEBOOK_DATASET = "Dataset with a notebook"
+NOTEBOOKS = {NOTEBOOK_DATASET: ("example.ipynb",)}
+
+
+@patch.dict("datasets.models.PROVISION_NOTEBOOKS", NOTEBOOKS)
+class ProvisionNotebooksTests(SimpleTestCase):
+    def test_published_dataset_gets_its_notebook(self):
+        self.assertEqual(_user_dataset(NOTEBOOK_DATASET).provision_notebooks, ["example.ipynb"])
+
+    def test_private_dataset_with_that_name_gets_none(self):
+        self.assertEqual(_user_dataset(NOTEBOOK_DATASET, published=False).provision_notebooks, [])
 
     def test_other_dataset_gets_none(self):
         self.assertEqual(_user_dataset("my data").provision_notebooks, [])
@@ -266,12 +276,12 @@ class ProvisionNotebooksTests(SimpleTestCase):
         self.assertEqual(response.status_code, 200)
         return mock_provision
 
-    def test_run_sends_tutorial_notebook(self):
-        mock_provision = self._run(_user_dataset(TUTORIAL_NAME))
+    def test_run_sends_the_dataset_notebook(self):
+        mock_provision = self._run(_user_dataset(NOTEBOOK_DATASET))
         mock_provision.assert_called_once_with(
             "theo@example.com",
-            {f"user_5/{TUTORIAL_NAME}": TUTORIAL_NAME},
-            notebooks=["smart_building_forecasting.ipynb"],
+            {f"user_5/{NOTEBOOK_DATASET}": NOTEBOOK_DATASET},
+            notebooks=["example.ipynb"],
         )
 
     def test_run_sends_empty_list_for_other_datasets(self):

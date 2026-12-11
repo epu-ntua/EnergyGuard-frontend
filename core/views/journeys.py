@@ -65,9 +65,10 @@ from django.utils.safestring import mark_safe
 logger = logging.getLogger(__name__)
 
 JOURNEYS = [
-    # The quick start describes a tutorial dataset and notebook that do not exist yet.
-    # Every "REVIEW(quick-start)" comment marks text to check against them once they do
-    # (grep -n "REVIEW(quick-start)" core/views/journeys.py).
+    # The quick start follows the example notebook smart_building_forecasting.ipynb, which users
+    # download from the AI Models page (core/views/ai_models.py, STARTER_NOTEBOOK_KEY), and the
+    # "SMART Building Energy Demand (Tutorial)" dataset. Its section numbers, settings, run
+    # names and file names are the notebook's: keep this text in step with each new version.
     {
         'slug': 'quick-start',
         'section': 'tutorials',
@@ -78,7 +79,7 @@ JOURNEYS = [
         'scenario': (
             'Sam is new to the platform. Sam wants to see how a forecast of a building\'s energy use is '
             'trained, tracked and checked on EnergyGuard. Sam can bring a model of Sam\'s own or, without '
-            'one, start from the example notebook that comes with the tutorial dataset.'
+            'one, start from the example notebook made for the tutorial dataset.'
         ),
         'intro': [
             'The steps follow the example notebook. If you have your own model, follow the same steps '
@@ -89,9 +90,9 @@ JOURNEYS = [
         ],
         'icon': 'fa-rocket',
         'audience': 'New users, AI developers and data scientists',
-        # REVIEW(quick-start): estimate; time it once the notebook and the robustness test exist.
+        # Estimate, not timed yet: time a full run through the steps and correct it.
         'duration': 'About 1 to 1.5 hours',
-        'tools': 'Datasets, Projects, JupyterHub, MLflow, Trustworthiness Assessments',
+        'tools': 'Dashboard, Datasets, AI Models, Projects, JupyterHub, MLflow, Trustworthiness Assessments',
         # The server's limits are also given in the notes of 'custom-kernels': keep both in step
         # with the JupyterHub configuration.
         'limitations': [
@@ -111,50 +112,62 @@ JOURNEYS = [
             {
                 'title': 'Create a project',
                 'body': [
-                    'In Projects, choose "Add new project", give it a name that starts with your name, '
-                    'for example "sam smart building forecast", and choose the project type AI Model.',
+                    'Everything you do in this tutorial (data, runs, models and assessments) is collected '
+                    'in a project, so start with one.',
+                    'The Dashboard shows what the platform offers. Then, in Projects, choose "Add new '
+                    'project", give it a name that starts with your name, for example "sam smart building '
+                    'forecast", and choose the project type AI Model.',
+                    'Your runs are logged in an experiment of this project. You can use the default '
+                    'experiment or, in the project\'s Experiments table, choose "New experiment" to create '
+                    'one with your name in it.',
                 ],
                 'link': {'label': 'Add new project', 'url_name': 'project_creation'},
                 'result': 'A confirmation page appears. Choose "Open project": its Experiments table shows '
-                          'the MLflow experiment created for it, named "<project name>-default".',
+                          'the MLflow experiment created for it, named "<project name>-default", and any '
+                          'experiment you created.',
             },
             {
                 'title': 'Open the tutorial dataset and load it into your project',
                 'body': [
+                    'A forecast is only as good as the data behind it, so look at the data before you '
+                    'model it.',
                     'In Assets, open Datasets and choose "SMART Building Energy Demand (Tutorial)" in the '
                     '"Public datasets" tab. It is a small CSV file with hourly readings from five homes.',
                     'Choose "Preview Data" to see the first rows, then read the Metadata Table. It describes '
                     'each time series present in the CSV along with its units.',
-                    'Then choose "Load in Project", select your project and press Load. Because this is the '
-                    'tutorial dataset, the example notebook smart_building_forecasting.ipynb is copied into '
-                    'your workspace together with the data.',
-                    'JupyterHub then opens in a new tab. A sign-in page might appear instead of '
-                    'your workspace: click the sign-in button to continue.',
+                    'Then choose "Load in Project", select your project and press Load. JupyterHub then '
+                    'opens in a new tab. A sign-in page might appear instead of your workspace: click the '
+                    'sign-in button to continue.',
                     'With your own model, you can load this dataset as well, or load your own or another '
-                    'public dataset instead. Only the tutorial dataset comes with the example notebook: '
-                    'any other dataset is loaded without one.',
+                    'public dataset instead.',
                 ],
                 'link': {'label': 'Browse datasets', 'url_name': 'datasets_list'},
-                'result': 'Your workspace opens in JupyterHub. The data is in your read-only "datasets" '
-                          'folder and, if you loaded the tutorial dataset, the example notebook is in your '
-                          '"notebooks" folder. The dataset is listed under "Datasets used" on your project '
-                          'page.',
+                'result': 'Your workspace opens in JupyterHub, with the data in your read-only "datasets" '
+                          'folder. The dataset is listed under "Datasets used" on your project page.',
             },
             {
                 'title': 'Run a notebook that logs your models',
                 'body': [
+                    'To know how good a model is, you need other models to compare it with, so the example '
+                    'notebook trains three and logs each one.',
+                    'In [AI Models](ai_models), open the "Smart Building Forecasting" card and choose '
+                    '"Download notebook". It is the example notebook of the tutorial dataset. In the file '
+                    'browser of JupyterHub, drag the downloaded smart_building_forecasting.ipynb into your '
+                    '"notebooks" folder. Keep that file name: section 8 of the notebook looks for the '
+                    'notebook by it.',
                     'Open smart_building_forecasting.ipynb and keep the EnergyGuard kernel. In its Settings '
                     'cell (section 1), set the name of your project\'s experiment, as shown in the Experiments table of '
                     'your project. Then choose "Run All Cells" in the Run menu. The notebook needs no GPU '
                     'and nothing to install, and it finishes in a few minutes.',
-                    # REVIEW(quick-start): test split (last 10%) and the three models must match
-                    # the notebook; the neural network is there because FGSM/PGD need gradients.
+                    # TEST_SPLIT = 0.1 and the runs naive_seasonal, darts_linear_regression and
+                    # darts_tide_mlp in the notebook. The neural network is there because FGSM and
+                    # PGD need gradients.
                     'It keeps the last 10% of the data for testing and trains three models on the '
                     'rest: a naive baseline that repeats the same hour of the previous day (24 steps '
                     'earlier), a linear regression and a small neural network. Each model is logged as a '
                     'run in your experiment, with its parameters, its metrics and the model itself.',
-                    'Section 8 of the notebook has no code to run: it explains the results of the code '
-                    'analysis in step 8 of this tutorial, which is optional.',
+                    'Section 8 of the notebook packs the notebook for the code analysis in step 8 of this '
+                    'tutorial, and explains how to read its results.',
                     'With your own model, drag your notebook into the "notebooks" folder of the JupyterHub '
                     'file browser. In it, set your project\'s experiment with mlflow.set_experiment and log '
                     'each model you train as a separate run, with its metrics and the model itself '
@@ -167,27 +180,26 @@ JOURNEYS = [
                     'from JupyterHub. If you need a modified copy of the data, save it in the "notebooks" '
                     'folder or another folder of your workspace.',
                     'JupyterHub admits a limited number of users at the same time. If you cannot get in, try again later.',
+                    'When the notebook finishes, open your project: the Performance Metrics section shows a '
+                    'card for each metric your runs logged, with a chart of its value in every run, and '
+                    'lists the runs as R1, R2, R3 and so on. It is an overview that confirms your runs '
+                    'reached your project; you compare them in the next step.',
                 ],
                 'code':'EXPERIMENT_NAME = "<your experiment name>"',
-                # REVIEW(quick-start): metrics the notebook prints and logs.
+                # The notebook prints and logs MAE, RMSE and MASE (METRICS in its section 4).
                 'result': 'One run is logged per model: three with the example notebook, which also prints '
                           'the error (RMSE and MAE) of each model on the test data.',
             },
             {
                 'title': 'Compare the runs',
                 'body': [
-                    'In Projects, open your project. The Performance Metrics section shows a card for each '
-                    'metric your runs logged, with a chart of its value in every run, and lists the runs '
-                    'as R1, R2, R3 and so on, in the order they were logged. If your project has more than one '
-                    'experiment, choose yours in the list next to the heading.',
-                    'Each metric card shows the value of the latest run, while its chart shows every run. '
-                    'For error metrics such as RMSE and MAE, the best run is the lowest point of the chart.',
-                    'Click a run in the list to highlight it on every chart and see its values on the '
-                    'cards. Click it again to clear the selection.',
-                    'To see the parameters of each run as well, click the experiment\'s name in the '
-                    'Experiments table. The first time, MLflow asks you to log in again: choose "Login with '
-                    'Keycloak". MLflow then opens on the experiment, where you can tick the runs and choose '
-                    '"Compare".',
+                    'Now find out which model forecasts best and, with the example notebook, whether it '
+                    'beats the naive baseline.',
+                    'In Projects, open your project and click the experiment\'s name in the Experiments '
+                    'table. The first time, MLflow asks you to log in again: choose "Login with Keycloak". '
+                    'MLflow then opens on the experiment, where you can tick the runs and choose "Compare" '
+                    'to see the parameters and metrics of each run side by side. For error metrics such as '
+                    'RMSE and MAE, the best run has the lowest value.',
                 ],
                 'link': {'label': 'My projects', 'url_name': 'projects_list'},
                 'result': 'You can tell which model has the lowest error and, with the example notebook, '
@@ -196,6 +208,7 @@ JOURNEYS = [
             {
                 'title': 'Try your own variation',
                 'body': [
+                    'A first model is rarely the best one, so see whether a change improves it.',
                     'In the Settings cell of the notebook (section 1), change a setting of a model or the '
                     'features it uses, for example LAGS, NN_INPUT_LENGTH or NN_EPOCHS, as section 5 '
                     '"Try it yourself" suggests. Then click the Settings cell and choose "Run Selected Cell '
@@ -211,21 +224,31 @@ JOURNEYS = [
             },
             {
                 'title': 'Register your best model',
-                'optional': True,
                 'body': [
+                    'The model you trust should have a stable name and version, so that it can be tested, '
+                    'shared and improved later.',
                     'In the experiment, open the "Models" tab, click your best model and choose "Register '
                     'model", then "Create new model". Each improved model you register later under the same '
                     'name becomes a new version. [Register your model in MLflow](journey:register-model) '
                     'shows each step with screenshots.',
+                    # Only darts_tide_mlp is logged with mlflow.pytorch, which the robustness test
+                    # needs; the other two are pyfunc models. REGISTERED_MODEL is set in section 5b.
+                    'With the example notebook, only the neural network (darts_tide_mlp) can be tested in '
+                    'step 7. To test your registered model there, register that one: section 5b of the '
+                    'notebook shows how to point the test to it.',
                 ],
                 'result': 'Version 1 of your model appears in MLflow, linked to the run it came from.',
             },
             {
                 'title': 'Test the robustness of your model',
                 'body': [
+                    'A forecast you can trust should not change much when its input changes a little, and '
+                    'this test measures how much it does.',
                     'The cell of section 6 of the notebook, "Prepare the robustness test", writes '
                     'config.yaml next to the notebook. It is a configuration that points to the neural '
-                    'network\'s run in MLflow. Download it from the file browser of JupyterHub.',
+                    'network\'s run in MLflow, or to the model you registered (section 5b). Section 7 '
+                    'explains how to change the attacks in it. Download it from the file browser of '
+                    'JupyterHub.',
                     'In Trustworthiness Assessments, choose "Start Assessment" on the "Adversarial '
                     'Robustness" card, select your project and upload config.yaml.',
                     # Kept general on purpose: which models the robustness service accepts is not
@@ -233,7 +256,9 @@ JOURNEYS = [
                     'With your own model, write a config.yaml of your own, starting from "Download example '
                     'config.yaml" on the same page or from the one the example notebook writes. The '
                     'configuration points to your model and to a test set in MLflow, and names the feature '
-                    'and target columns of the test set, the task type and the range of the input values.',
+                    'and target columns of the test set, the task type and the range of the input values. '
+                    'The [Robustness Assessment Tool](journey:robustness-guide) guide explains each field '
+                    'of the configuration, which models are supported and how to read the report.',
                 ],
                 'link': {'label': 'Trustworthiness Assessments', 'url_name': 'trustworthiness:trustworthiness'},
                 'result': 'When the test finishes, the Robustness Report opens after the processing page. It '
@@ -245,16 +270,15 @@ JOURNEYS = [
             },
             {
                 'title': 'Analyse the code of your model',
-                'optional': True,
                 'body': [
-                    # The notebook does not write the archive on purpose: users make it themselves.
-                    # code_analysis_upload.zip is the name section 8 of the notebook uses.
+                    'The code around a model can carry security and quality problems of its own, so check '
+                    'it as well.',
+                    # Section 8 of the notebook writes code_analysis_upload.zip from NOTEBOOK_FILE,
+                    # which is why the file must keep its name (step 3).
                     'Code Analysis scans a ZIP file with your code. This step adds about 5 minutes.',
-                    'Save the notebook (Ctrl+S). In the file browser of JupyterHub, right-click '
-                    'smart_building_forecasting.ipynb and choose "Download". On your computer, put the '
-                    'downloaded notebook in a ZIP file named code_analysis_upload.zip: on Windows and '
-                    'macOS, right-click the file and choose the option that compresses it to a ZIP file, '
-                    'then rename the result.',
+                    'Save the notebook (Ctrl+S), then run the cell of section 8 of the notebook: it packs '
+                    'the notebook into code_analysis_upload.zip, next to the notebook. In the file browser '
+                    'of JupyterHub, right-click code_analysis_upload.zip and choose "Download".',
                     'In Trustworthiness Assessments, choose "Start Assessment" on the "Code Analysis" '
                     'card and select your project. Choose "Upload ZIP File", select '
                     'code_analysis_upload.zip, give the analysis a name and press "Upload and Continue".',
@@ -284,6 +308,18 @@ JOURNEYS = [
                           'apply. The assessment is saved on your project.',
             },
             {
+                'title': 'Review your project',
+                'body': [
+                    'Look back at all your work in one place, as someone who has to decide whether to trust '
+                    'your model would.',
+                    'Open your project: Performance Metrics shows every run of your experiment (click a run '
+                    'to highlight it on every chart). Then open the "Results" tab of Trustworthiness '
+                    'Assessments: it lists your assessments, each with a one-line summary of its findings.',
+                ],
+                'link': {'label': 'My projects', 'url_name': 'projects_list'},
+                'result': 'One overview of your runs and of every assessment of your model.',
+            },
+            {
                 'title': 'Try it on other data',
                 'optional': True,
                 'body': [
@@ -296,10 +332,11 @@ JOURNEYS = [
                     'your project has a folder there, named after the dataset, and the files inside it keep '
                     'the names the data provider gave them, which can differ from the name of the dataset. '
                     'To get the path of a file, right-click it and choose "Copy Path".',
-                    'With the example notebook, in its Settings cell (section 1), set DATA_FILE to that path with "../" '
-                    'in front of it, because the notebook sits in the "notebooks" folder, and set UNIT to the '
-                    'unit of the values. Leave SERIES_IDS at None to use every series in the file, or list a '
-                    'few of them to save memory. Then run the notebook again.',
+                    # As section 1 of the notebook explains it: keep both in step.
+                    'With the example notebook, in its Settings cell (section 1), set DATA_FILE to that path '
+                    'with "../" in front of it, because the notebook sits in the "notebooks" folder, and set '
+                    'UNIT to the unit of the values. Leave SERIES_IDS at None to use every series in the '
+                    'file, or list a few of them to save memory. Then run the notebook again.',
                     'The notebook reads files with one reading per row, in the columns datetime, values and '
                     'sensor_id (or timeseries_id), as in the tutorial and pilot datasets, and the time step '
                     'of the data must divide one day. Its settings have no column names to change. If the '
@@ -316,6 +353,7 @@ JOURNEYS = [
             'If you wish to install new libraries, read '
             '[Your own Python environments and kernels](journey:custom-kernels) to create your own Python '
             'environment and use it as a kernel.',
+            'In the feedback questionnaire, select N/A for any check you did not run.',
         ],
     },
     {

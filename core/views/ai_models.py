@@ -5,12 +5,13 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ImproperlyConfigured
 from django.core.mail import mail_admins
-from django.http import JsonResponse
+from django.http import JsonResponse, StreamingHttpResponse
 from django.shortcuts import redirect, render
 from django.urls import NoReverseMatch, reverse
 from django.views.decorators.http import require_POST
 
 from accounts.services.tokens import user_has_realm_role
+from core.services.object_storage import MinioUploadError, open_object_stream
 
 logger = logging.getLogger(__name__)
 
@@ -21,6 +22,17 @@ DEEPTSF_ACCESS_ROLE = 'inergy_admin'
 ALLOWED_COLORS = {'primary', 'secondary', 'success', 'info', 'warning', 'danger', 'dark'}
 
 ALLOWED_BADGES = {'available', 'request_access', 'coming_soon'}
+
+# Bootstrap sizes of a card's modal (modal-<size>). Without modal_size it is xl, which the
+# two-column layout of 'modes' needs.
+ALLOWED_MODAL_SIZES = {'lg', 'xl'}
+
+# The example notebook of the Quick start tutorial (core/views/journeys.py), kept in object
+# storage so that a new version needs no deployment. It is served under its own name because
+# section 8 of the notebook looks for itself by that name when it packs the code analysis ZIP.
+STARTER_NOTEBOOK_BUCKET = 'notebooks'
+STARTER_NOTEBOOK_KEY = 'smart_building_forecasting.ipynb'
+STARTER_NOTEBOOK_FILENAME = 'smart_building_forecasting.ipynb'
 
 # What each model does, for the AI Models Inventory chart on the dashboard. One category per model.
 CATEGORY_LABELS = {
@@ -97,6 +109,33 @@ AI_MODELS = [
         ],
         'after_simulation': "You'll see KPIs (total energy, peak power, generating hours) and a power output "
                              "chart, and you can export the results as JSON or save them to JupyterHub.",
+    },
+    {
+        'slug': 'smart-building-forecasting',
+        'name': 'Smart Building Forecasting',
+        'description': 'Example notebook for the SMART Building Energy Demand (Tutorial) dataset.',
+        'category': 'forecasting',
+        'details': 'A ready-to-run Jupyter notebook that works with the SMART Building Energy Demand '
+                   '(Tutorial) dataset of the Datasets page: it reads that dataset from your workspace, '
+                   'so load the dataset into your project before you run it. The notebook trains three '
+                   'models that forecast the electricity use of five homes one day ahead (a naive '
+                   'baseline, a linear regression and a small neural network), logs each one as a run '
+                   'in MLflow and prepares the robustness test and the code analysis of Trustworthiness '
+                   'Assessments.',
+        'details_heading': 'What this notebook does',
+        'getting_started': [
+            'In Datasets, load "SMART Building Energy Demand (Tutorial)" into your project.',
+            'Download the notebook and drag it into the "notebooks" folder of JupyterHub.',
+            'Follow the Quick start tutorial, which runs the notebook step by step.',
+        ],
+        'color': 'info',
+        'badge': 'available',
+        'image': 'assets/img/ai-models/thumbs/smart-building-forecasting.webp',
+        'modal': True,
+        'modal_size': 'lg',
+        'cta_url_name': 'starter_notebook_download',
+        'cta_label': 'Download notebook',
+        'cta_download': True,
     },
     {
         'slug': 'fair-dynamic-pricing',
@@ -202,6 +241,13 @@ def _validate_ai_models(models):
                 f"needs detail_url_name (with a hand-built request form) or modal=True"
             )
 
+        modal_size = model.get('modal_size', 'xl')
+        if modal_size not in ALLOWED_MODAL_SIZES:
+            raise ImproperlyConfigured(
+                f"AI_MODELS['{slug}'] has an invalid modal_size {modal_size!r}; "
+                f"must be one of {sorted(ALLOWED_MODAL_SIZES)}"
+            )
+
         cta_url = model.get('cta_url')
         if cta_url and not cta_url.startswith('http'):
             raise ImproperlyConfigured(f"AI_MODELS['{slug}'] has a malformed cta_url: {cta_url!r}")
@@ -277,6 +323,35 @@ def tirex_detail(request):
         'cta_url': model.get('cta_url'),
         'cta_label': model.get('cta_label'),
     })
+
+
+@login_required
+def download_starter_notebook(request):
+    try:
+        body, content_length = open_object_stream(
+            bucket_name=STARTER_NOTEBOOK_BUCKET, object_key=STARTER_NOTEBOOK_KEY,
+        )
+    except MinioUploadError:
+        logger.exception(
+            "Could not read the starter notebook %s/%s from object storage",
+            STARTER_NOTEBOOK_BUCKET, STARTER_NOTEBOOK_KEY,
+        )
+        # A page, not an error body: the link is followed as a normal navigation, so the user
+        # lands back on AI Models with the message instead of on a bare error.
+        messages.error(request, "The notebook could not be downloaded. Please try again later.")
+        return redirect('ai_models')
+
+    def _stream():
+        try:
+            yield from body.iter_chunks()
+        finally:
+            body.close()
+
+    response = StreamingHttpResponse(_stream(), content_type='application/x-ipynb+json')
+    response['Content-Disposition'] = f'attachment; filename="{STARTER_NOTEBOOK_FILENAME}"'
+    if content_length is not None:
+        response['Content-Length'] = content_length
+    return response
 
 
 @login_required
