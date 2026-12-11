@@ -27,8 +27,7 @@ def provision_user_datasets(
 
     datasets: {minio_prefix: local_name}
     notebooks: notebook file names the server copies into the user's
-    "notebooks" folder; empty for every dataset except the tutorial one
-    (see Dataset.provision_notebooks).
+    "notebooks" folder (see Dataset.provision_notebooks).
     """
     try:
         response = requests.post(

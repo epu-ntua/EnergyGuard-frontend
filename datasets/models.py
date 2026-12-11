@@ -11,13 +11,12 @@ REVIEW_PERMISSION = 'datasets.review_dataset'
 
 # Notebooks the data management server copies into the user's "notebooks"
 # folder when one of these datasets is loaded into a project, keyed by dataset
-# name. Matched by name because the tutorial dataset is an ordinary user upload
-# (its publisher is a team member), so it has no other stable marker: renaming
-# it silently stops the notebook from being provisioned, and the Tutorials
-# journey in core/views/journeys.py names both the dataset and the notebook.
-PROVISION_NOTEBOOKS = {
-    'SMART Building Energy Demand (Tutorial)': ('smart_building_forecasting.ipynb',),
-}
+# name. Matched by name because a dataset such as the tutorial one is an
+# ordinary user upload, so it has no other stable marker.
+# Empty on purpose: the tutorial's example notebook is no longer copied with
+# its dataset but downloaded from the AI Models page
+# (core/views/ai_models.py, STARTER_NOTEBOOK_KEY), so that there is one copy of it.
+PROVISION_NOTEBOOKS = {}
 
 
 # The review rules, as queries. Dataset.is_published / is_awaiting_review are

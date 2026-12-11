@@ -1,4 +1,4 @@
-from .ai_models import ai_models, deeptsf_detail, request_ai_model_access, tirex_detail
+from .ai_models import ai_models, deeptsf_detail, download_starter_notebook, request_ai_model_access, tirex_detail
 from .dashboard import dashboard
 from .hpc import hpc
 from .journeys import journey_detail, journeys
@@ -14,6 +14,7 @@ from .wizard import BaseWizardView
 __all__ = [
     "ai_models",
     "deeptsf_detail",
+    "download_starter_notebook",
     "request_ai_model_access",
     "tirex_detail",
     "BaseWizardView",

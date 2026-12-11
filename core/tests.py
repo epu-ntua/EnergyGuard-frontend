@@ -3,7 +3,7 @@ import json
 import re
 import subprocess
 from collections import Counter
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from django.contrib.sessions.models import Session
 from django.contrib.staticfiles import finders
@@ -22,6 +22,7 @@ from core.tasks import (
     clear_expired_sessions,
     purge_old_task_results,
 )
+from core.services.object_storage import MinioUploadError
 from core.views.ai_models import AI_MODELS, CATEGORY_LABELS
 from core.views.journeys import (
     INLINE_LINK, JOURNEYS, JOURNEYS_BY_SLUG, QUICK_START_SLUG, SECTIONS, _paragraphs, _validate_journeys, journey_url,
@@ -65,6 +66,57 @@ class AIModelsViewTests(TestCase):
 
     def test_deeptsf_badge_asks_for_access_without_the_role(self):
         self.assertEqual(self._deeptsf_badge(has_role=False), "request_access")
+
+
+class StarterNotebookDownloadTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            email="user@example.com", password="testpass123", is_active=True
+        )
+        self.url = reverse("starter_notebook_download")
+
+    def test_requires_login(self):
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 302)
+
+    def test_serves_the_notebook_under_its_own_name(self):
+        """Section 8 of the notebook looks for itself as smart_building_forecasting.ipynb."""
+        self.client.force_login(self.user)
+        body = MagicMock()
+        body.iter_chunks.return_value = iter([b'{"cells": []}'])
+        with patch("core.views.ai_models.open_object_stream", return_value=(body, 13)) as mock_open:
+            response = self.client.get(self.url)
+            content = b"".join(response.streaming_content)
+        mock_open.assert_called_once_with(
+            bucket_name="notebooks", object_key="smart_building_forecasting.ipynb",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response["Content-Disposition"], 'attachment; filename="smart_building_forecasting.ipynb"'
+        )
+        self.assertEqual(content, b'{"cells": []}')
+        body.close.assert_called_once()
+
+    def test_storage_error_goes_back_to_ai_models_with_a_message(self):
+        self.client.force_login(self.user)
+        with patch(
+            "core.views.ai_models.open_object_stream", side_effect=MinioUploadError("down"),
+        ), self.assertLogs("core.views.ai_models", level="ERROR"):
+            response = self.client.get(self.url, follow=True)
+        self.assertRedirects(response, reverse("ai_models"))
+        self.assertEqual(
+            [str(m) for m in response.context["messages"]],
+            ["The notebook could not be downloaded. Please try again later."],
+        )
+
+    def test_card_names_the_tutorial_dataset_and_links_the_download(self):
+        """No download attribute: the browser would save a login page or an error page as the
+        notebook. Content-Disposition alone makes the notebook a download."""
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("ai_models"))
+        self.assertContains(response, "SMART Building Energy Demand (Tutorial)")
+        self.assertContains(response, f'href="{self.url}"')
+        self.assertNotContains(response, f'href="{self.url}" download')
 
 
 class DashboardAIModelsChartTests(TestCase):
