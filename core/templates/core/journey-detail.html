@@ -151,22 +151,6 @@
             </div>
           </a>
         </div>
-        {% elif next_section %}
-        <div class="border-top pt-5 mt-4">
-          <h6 class="text-uppercase text-body-tertiary fw-bolder fs-9 mb-3" style="letter-spacing:.04em;">Up next</h6>
-          <a class="card journey-card text-decoration-none" href="{% url next_section.list_url %}">
-            <div class="card-body d-flex align-items-center gap-3 py-3">
-              <span class="d-flex align-items-center justify-content-center flex-shrink-0 rounded-3 bg-primary-subtle text-primary" style="width:44px;height:44px;" aria-hidden="true">
-                <span class="fas {{ next_section.icon }}"></span>
-              </span>
-              <div class="flex-1 min-w-0">
-                <h5 class="fw-bold text-body-emphasis mb-1 fs-8-5">Continue with the {{ next_section.title|lower }}</h5>
-                <p class="text-body-secondary fs-9 mb-0">{{ next_section.description }}</p>
-              </div>
-              <span class="fas fa-arrow-right text-primary fs-8 flex-shrink-0" aria-hidden="true"></span>
-            </div>
-          </a>
-        </div>
         {% endif %}
       </div>
       {% block journey_toc %}{% include "core/partials/doc-toc.html" with column_class="col-xl-3 offset-xl-1" %}{% endblock journey_toc %}

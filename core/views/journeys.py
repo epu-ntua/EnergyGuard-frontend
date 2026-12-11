@@ -1,17 +1,19 @@
-"""Guided journeys: tutorials and how-to guides in the documentation.
+"""Guided journeys: the Guides of the documentation.
 
 Documentation only: a journey lists the steps to follow and links to the pages where
 each one is done. Nothing is tracked.
 
-Each journey belongs to a `section` of SECTIONS: a tutorial is a complete walkthrough
-on sample data for someone learning the platform, a how-to guide covers one task for
-someone who already knows what they want to do.
+All journeys are listed on one page, Guides, under the `group` of GROUPS each belongs
+to: an end-to-end journey is a complete walkthrough on sample data for someone learning
+the platform, a how-to guide covers one task for someone who already knows what they
+want to do, and reference is material to look up when needed.
 
 A journey can open with a `scenario`: one or two sentences about a persona and what they
 want to achieve. `icon` is its FontAwesome icon.
 
-The order of JOURNEYS is the order of the cards, and each journey suggests the next one
-of its own section as its next journey.
+The order of JOURNEYS is the order of the cards within each group. Each journey suggests
+the next one of its group as its next journey, and the last one of a group the first
+one of the next group.
 
 Each step has a title, a short `body` (one paragraph per item), `optional` when the
 journey works without it, an optional `link` to
@@ -71,7 +73,7 @@ JOURNEYS = [
     # names and file names are the notebook's: keep this text in step with each new version.
     {
         'slug': 'quick-start',
-        'section': 'tutorials',
+        'group': 'journeys',
         'title': 'Quick start: your first forecasting model',
         'summary': 'Bring your own forecasting model, or start from an example notebook that is ready to '
                    'run, and take it through the platform: train it on a dataset, track and compare its '
@@ -362,7 +364,7 @@ JOURNEYS = [
     },
     {
         'slug': 'first-experiment',
-        'section': 'guides',
+        'group': 'howto',
         'title': 'Your first experiment',
         'summary': 'Create a project, open a dataset in JupyterHub and track your first run in MLflow.',
         'scenario': (
@@ -457,7 +459,7 @@ JOURNEYS = [
     },
     {
         'slug': 'improve-with-public-data',
-        'section': 'guides',
+        'group': 'howto',
         'title': 'Improve your model with public data',
         'summary': 'Train the same model on a richer public dataset from the platform, compare the runs and '
                    'keep the better model as a new version.',
@@ -527,7 +529,7 @@ JOURNEYS = [
     },
     {
         'slug': 'register-model',
-        'section': 'guides',
+        'group': 'howto',
         'title': 'Register your model in MLflow',
         'summary': 'Register a model logged in MLflow, keep each improved model as a new version and compare '
                    'the versions.',
@@ -624,7 +626,7 @@ JOURNEYS = [
     },
     {
         'slug': 'contribute-dataset',
-        'section': 'guides',
+        'group': 'howto',
         'title': 'Contribute a dataset',
         'summary': 'Upload a dataset, describe it and publish it so that others on the platform can use it.',
         'scenario': (
@@ -692,7 +694,7 @@ JOURNEYS = [
     },
     {
         'slug': 'pilot-twin-scenario',
-        'section': 'guides',
+        'group': 'howto',
         'title': 'Run a scenario on a pilot digital twin',
         'summary': 'Pick one of the pilot digital twins, run a scenario on it and take the result into a notebook.',
         'scenario': (
@@ -757,7 +759,7 @@ JOURNEYS = [
     },
     {
         'slug': 'assess-project',
-        'section': 'guides',
+        'group': 'howto',
         'title': 'Assess a project for trustworthiness',
         'summary': 'Run the EU AI Act questionnaire, a code analysis and a robustness test on one of your projects.',
         'scenario': (
@@ -820,7 +822,7 @@ JOURNEYS = [
     },
     {
         'slug': 'custom-kernels',
-        'section': 'guides',
+        'group': 'reference',
         'title': 'Your own Python environments and kernels',
         'summary': 'Create your own Python environment in JupyterHub, install the packages and versions you '
                    'need and use it as a kernel in your notebooks.',
@@ -982,7 +984,7 @@ JOURNEYS = [
     },
     {
         'slug': 'robustness-guide',
-        'section': 'guides',
+        'group': 'reference',
         'title': 'Robustness Assessment Tool',
         'summary': 'How the robustness test works, how to write its configuration file and how to read its '
                    'report.',
@@ -996,28 +998,36 @@ JOURNEYS = [
 
 JOURNEYS_BY_SLUG = {journey['slug']: journey for journey in JOURNEYS}
 
-# The documentation sections journeys are listed in, in the order of their cards on the
-# Documentation page: title, description and icon, and the URL names of their list and
-# detail pages. The journeys of the last one of a section lead to the next section.
-SECTIONS = {
-    'tutorials': {
-        'title': 'Tutorials',
+# The section of the documentation that lists every journey: its card on the Documentation
+# page, and the URL names of its list and detail pages.
+GUIDES = {
+    'title': 'Guides',
+    'description': 'End-to-end journeys, step-by-step guides and reference for the platform.',
+    'icon': 'fa-book-open',
+    'list_url': 'guides',
+    'detail_url': 'guide_detail',
+}
+
+# The groups of the Guides page, in the order they are shown: title, description and icon.
+GROUPS = {
+    'journeys': {
+        'title': 'End-to-end journeys',
         'description': 'Complete walkthroughs on sample data, from a dataset to a tracked and assessed model.',
         'icon': 'fa-graduation-cap',
-        'list_url': 'tutorials',
-        'detail_url': 'tutorial_detail',
     },
-    'guides': {
+    'howto': {
         'title': 'How-to guides',
-        'description': 'Step-by-step guides for common tasks. Each guide shows the steps to follow and where '
-                       'to do them.',
+        'description': 'Step-by-step guides for common tasks, one task each.',
         'icon': 'fa-bars-staggered',
-        'list_url': 'how_to_guides',
-        'detail_url': 'how_to_guide_detail',
+    },
+    'reference': {
+        'title': 'Reference',
+        'description': 'Details to look up when you need them: environments, kernels and assessment tools.',
+        'icon': 'fa-book',
     },
 }
 
-# The tutorial the dashboard suggests to users who do not know where to start.
+# The end-to-end journey the dashboard suggests to users who do not know where to start.
 QUICK_START_SLUG = 'quick-start'
 
 
@@ -1025,7 +1035,7 @@ INLINE_LINK = re.compile(r'\[([^\]]+)\]\(([^)\s]+)\)')
 INLINE_BOLD = re.compile(r'\*\*(.+?)\*\*')
 
 JOURNEY_FIELDS = {
-    'slug', 'section', 'title', 'summary', 'scenario', 'icon', 'audience', 'duration', 'tools',
+    'slug', 'group', 'title', 'summary', 'scenario', 'icon', 'audience', 'duration', 'tools',
     'steps', 'intro', 'limitations', 'reference', 'extras', 'notes', 'template',
 }
 STEP_FIELDS = {'title', 'body', 'optional', 'link', 'code', 'images', 'result'}
@@ -1065,8 +1075,8 @@ def _validate_journeys(journeys):
         slugs.add(slug)
         where = f"JOURNEYS['{slug}']"
         _check_fields(where, journey, JOURNEY_FIELDS)
-        if journey.get('section') not in SECTIONS:
-            raise ImproperlyConfigured(f"{where} has an unknown section: {journey.get('section')!r}")
+        if journey.get('group') not in GROUPS:
+            raise ImproperlyConfigured(f"{where} has an unknown group: {journey.get('group')!r}")
         # A template replaces the steps: a journey has one or the other, so that no step
         # is written and then never shown.
         if journey.get('template'):
@@ -1103,16 +1113,16 @@ def _validate_journeys(journeys):
                         f"JOURNEYS['{journey['slug']}'] links to an unknown journey: {target!r}"
                     )
     quick_start = next((journey for journey in journeys if journey['slug'] == QUICK_START_SLUG), None)
-    if quick_start is None or quick_start['section'] != 'tutorials':
-        raise ImproperlyConfigured(f"QUICK_START_SLUG {QUICK_START_SLUG!r} is not a tutorial in JOURNEYS")
+    if quick_start is None or quick_start['group'] != 'journeys':
+        raise ImproperlyConfigured(f"QUICK_START_SLUG {QUICK_START_SLUG!r} is not an end-to-end journey in JOURNEYS")
 
 
 _validate_journeys(JOURNEYS)
 
 
 def journey_url(journey):
-    """The detail page of `journey`, under its own section."""
-    return reverse(SECTIONS[journey['section']]['detail_url'], args=[journey['slug']])
+    """The detail page of `journey`."""
+    return reverse(GUIDES['detail_url'], args=[journey['slug']])
 
 
 def quick_start_url():
@@ -1120,8 +1130,8 @@ def quick_start_url():
 
 
 def sections():
-    """The sections in the order of SECTIONS, each with its key."""
-    return [{'key': key, **section} for key, section in SECTIONS.items()]
+    """The sections of the documentation that list journeys, for the Documentation page."""
+    return [GUIDES]
 
 
 def _inline_url(target):
@@ -1171,44 +1181,45 @@ def _with_links(steps):
     return resolved
 
 
-def _section_journeys(section):
-    return [journey for journey in JOURNEYS if journey['section'] == section]
+def _group_journeys(group):
+    return [journey for journey in JOURNEYS if journey['group'] == group]
+
+
+def _journeys_in_order():
+    """Every journey in the order of the Guides page: group by group, as in GROUPS."""
+    return [journey for group in GROUPS for journey in _group_journeys(group)]
 
 
 def _next_journey(journey):
-    """The journey after `journey` in its own section, or None for the last one."""
-    siblings = _section_journeys(journey['section'])
-    position = [sibling['slug'] for sibling in siblings].index(journey['slug'])
-    return siblings[position + 1] if position + 1 < len(siblings) else None
-
-
-def _next_section(section):
-    """The section after `section` in SECTIONS, or None for the last one."""
-    keys = list(SECTIONS)
-    position = keys.index(section)
-    return SECTIONS[keys[position + 1]] if position + 1 < len(keys) else None
+    """The journey after `journey` on the Guides page, or None for the last one. The last
+    journey of a group leads to the first one of the next group."""
+    ordered = _journeys_in_order()
+    position = [other['slug'] for other in ordered].index(journey['slug'])
+    return ordered[position + 1] if position + 1 < len(ordered) else None
 
 
 @login_required
-def journeys(request, section):
+def journeys(request):
     return render(request, 'core/journeys.html', {
         'show_sidebar': True,
         'active_navbar_page': 'documentation',
-        'section': SECTIONS[section],
-        'journeys': _section_journeys(section),
+        'section': GUIDES,
+        'groups': [
+            {'key': key, **group, 'journeys': _group_journeys(key)}
+            for key, group in GROUPS.items()
+        ],
     })
 
 
 @login_required
-def journey_detail(request, slug, section):
+def journey_detail(request, slug):
     journey = JOURNEYS_BY_SLUG.get(slug)
-    if journey is None or journey['section'] != section:
+    if journey is None:
         raise Http404
-    next_journey = _next_journey(journey)
     return render(request, journey.get('template', 'core/journey-detail.html'), {
         'show_sidebar': True,
         'active_navbar_page': 'documentation',
-        'section': SECTIONS[section],
+        'section': GUIDES,
         'journey': journey,
         'intro': [_render_paragraph(paragraph) for paragraph in journey.get('intro', [])],
         'limitations': [_render_paragraph(paragraph) for paragraph in journey.get('limitations', [])],
@@ -1218,7 +1229,5 @@ def journey_detail(request, slug, section):
             for extra in journey.get('extras', [])
         ],
         'notes': [_render_paragraph(paragraph) for paragraph in journey.get('notes', [])],
-        'next_journey': next_journey,
-        # The last journey of a section leads on to the next section instead.
-        'next_section': None if next_journey else _next_section(section),
+        'next_journey': _next_journey(journey),
     })

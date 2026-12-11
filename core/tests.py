@@ -27,7 +27,7 @@ from core.tasks import (
 from core.services.object_storage import MinioUploadError
 from core.views.ai_models import AI_MODELS, CATEGORY_LABELS
 from core.views.journeys import (
-    INLINE_LINK, JOURNEYS, JOURNEYS_BY_SLUG, QUICK_START_SLUG, SECTIONS, _paragraphs, _validate_journeys, journey_url,
+    INLINE_LINK, JOURNEYS, JOURNEYS_BY_SLUG, QUICK_START_SLUG, GROUPS, GUIDES, _paragraphs, _validate_journeys, journey_url,
 )
 
 
@@ -342,24 +342,28 @@ class JourneysViewTests(TestCase):
             )
 
     def test_requires_login(self):
-        self.assertEqual(self.client.get(reverse("how_to_guides")).status_code, 302)
-        self.assertEqual(self.client.get(reverse("how_to_guide_detail", args=["first-experiment"])).status_code, 302)
-        self.assertEqual(self.client.get(reverse("tutorials")).status_code, 302)
-        self.assertEqual(self.client.get(reverse("tutorial_detail", args=["quick-start"])).status_code, 302)
+        self.assertEqual(self.client.get(reverse("guides")).status_code, 302)
+        self.assertEqual(self.client.get(reverse("guide_detail", args=["first-experiment"])).status_code, 302)
         self.assertEqual(self.client.get(reverse("documentation")).status_code, 302)
 
-    def test_each_list_shows_the_journeys_of_its_section_only(self):
+    def test_guides_page_lists_every_journey_under_its_group(self):
         self.client.force_login(self.user)
-        for key, section in SECTIONS.items():
-            response = self.client.get(reverse(section["list_url"]))
-            self.assertEqual(response.status_code, 200)
-            self.assertContains(response, f'{section["title"]}</h2>')
-            for journey in JOURNEYS:
-                if journey["section"] == key:
-                    self.assertContains(response, journey["title"])
-                    self.assertContains(response, journey_url(journey))
-                else:
-                    self.assertNotContains(response, journey_url(journey))
+        response = self.client.get(reverse("guides"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, f'{GUIDES["title"]}</h2>')
+        html = response.content.decode()
+        # The groups, in the order of GROUPS, each with a pill that jumps to it
+        starts = [html.index(f'id="{key}"') for key in GROUPS]
+        self.assertEqual(starts, sorted(starts))
+        for key, group in GROUPS.items():
+            self.assertIn(f'href="#{key}"', html)
+            self.assertIn(group["title"], html)
+            self.assertIn(group["description"], html)
+        bounds = starts + [html.index("<footer")]
+        for (key, _group), start, end in zip(GROUPS.items(), bounds, bounds[1:]):
+            with self.subTest(group=key):
+                for journey in JOURNEYS:
+                    self.assertEqual(journey_url(journey) in html[start:end], journey["group"] == key, journey["slug"])
 
     def test_detail_shows_every_step_and_its_link(self):
         self.client.force_login(self.user)
@@ -422,6 +426,7 @@ class JourneysViewTests(TestCase):
         guide = JOURNEYS_BY_SLUG["first-experiment"]
         cases = {
             "unknown field": dict(guide, limitation=["typo"]),
+            "unknown group": dict(guide, group="tutorials"),
             "paragraphs as a string": dict(guide, notes="one note"),
             "unknown step field": dict(guide, steps=[dict(guide["steps"][0], reslut="typo")]),
             "extra without a title": dict(guide, extras=[{"body": ["text"]}]),
@@ -471,7 +476,7 @@ class JourneysViewTests(TestCase):
 
     def test_card_of_a_journey_without_steps_shows_no_step_count(self):
         self.client.force_login(self.user)
-        html = self.client.get(reverse("how_to_guides")).content.decode()
+        html = self.client.get(reverse("guides")).content.decode()
         self.assertNotIn("0 steps", html)
         guide = JOURNEYS_BY_SLUG["robustness-guide"]
         self.assertIn(f"{guide['duration']} · {guide['tools']}", html)
@@ -480,18 +485,6 @@ class JourneysViewTests(TestCase):
         self.client.force_login(self.user)
         html = self.client.get(journey_url(JOURNEYS_BY_SLUG["assess-project"])).content.decode()
         self.assertIn(f'href="{journey_url(JOURNEYS_BY_SLUG["robustness-guide"])}"', html)
-
-    def test_journey_is_not_found_under_the_other_section(self):
-        self.client.force_login(self.user)
-        self.assertEqual(self.client.get(reverse("tutorial_detail", args=["first-experiment"])).status_code, 404)
-        self.assertEqual(self.client.get(reverse("how_to_guide_detail", args=["quick-start"])).status_code, 404)
-
-    def test_next_journey_stays_in_its_section(self):
-        self.client.force_login(self.user)
-        for journey in JOURNEYS:
-            next_journey = self.client.get(journey_url(journey)).context["next_journey"]
-            if next_journey:
-                self.assertEqual(next_journey["section"], journey["section"])
 
     def test_every_step_image_exists_and_has_alt_text(self):
         for journey in JOURNEYS:
@@ -502,24 +495,25 @@ class JourneysViewTests(TestCase):
 
     def test_unknown_journey_is_not_found(self):
         self.client.force_login(self.user)
-        self.assertEqual(self.client.get(reverse("how_to_guide_detail", args=["no-such-journey"])).status_code, 404)
-        self.assertEqual(self.client.get(reverse("tutorial_detail", args=["no-such-journey"])).status_code, 404)
+        self.assertEqual(self.client.get(reverse("guide_detail", args=["no-such-journey"])).status_code, 404)
 
     def test_broken_step_link_does_not_crash_the_page(self):
         self.client.force_login(self.user)
         guide = JOURNEYS_BY_SLUG["first-experiment"]
         broken = dict(guide, steps=[dict(guide["steps"][0], link={"label": "x", "url_name": "no-such-url"})])
         with patch("core.views.journeys.JOURNEYS_BY_SLUG", {broken["slug"]: broken}):
-            response = self.client.get(reverse("how_to_guide_detail", args=[broken["slug"]]))
+            response = self.client.get(reverse("guide_detail", args=[broken["slug"]]))
         self.assertEqual(response.status_code, 200)
 
-    def test_old_getting_started_links_redirect_to_the_how_to_guides(self):
+    def test_old_links_redirect_to_the_guides(self):
         # 302, not 301: browsers would cache a permanent redirect for good.
-        self.assertRedirects(self.client.get("/documentation/getting-started/"), reverse("how_to_guides"),
-                             status_code=302, fetch_redirect_response=False)
-        self.assertRedirects(self.client.get("/documentation/getting-started/first-experiment/"),
-                             reverse("how_to_guide_detail", args=["first-experiment"]),
-                             status_code=302, fetch_redirect_response=False)
+        for old in ("tutorials", "how-to-guides", "getting-started"):
+            with self.subTest(old):
+                self.assertRedirects(self.client.get(f"/documentation/{old}/"), reverse("guides"),
+                                     status_code=302, fetch_redirect_response=False)
+                self.assertRedirects(self.client.get(f"/documentation/{old}/quick-start/"),
+                                     reverse("guide_detail", args=["quick-start"]),
+                                     status_code=302, fetch_redirect_response=False)
 
     def test_sidebar_links_to_documentation_not_to_journeys(self):
         self.client.force_login(self.user)
@@ -527,21 +521,21 @@ class JourneysViewTests(TestCase):
         html = response.content.decode()
         sidebar = html[html.index('id="navbarVerticalNav"'):html.index('navbar-vertical-footer')]
         self.assertIn(f'href="{reverse("documentation")}"', sidebar)
-        self.assertNotIn(f'href="{reverse("how_to_guides")}"', sidebar)
+        self.assertNotIn(f'href="{reverse("guides")}"', sidebar)
 
     def test_team_banner_suggests_the_quick_start(self):
         self.client.force_login(self.user)
         response = self.client.get(reverse("dashboard"))
         self.assertContains(response, 'id="dashboard-team-banner"')
         self.assertContains(response, 'data-dismiss-storage="session"')
-        self.assertContains(response, f'href="{reverse("tutorial_detail", args=[QUICK_START_SLUG])}"')
+        self.assertContains(response, f'href="{reverse("guide_detail", args=[QUICK_START_SLUG])}"')
         self.assertContains(response, f'href="{reverse("team_management")}?create=1"')
 
-    def test_quick_start_is_a_tutorial(self):
+    def test_quick_start_is_an_end_to_end_journey(self):
         # The dashboard links to it; a renamed or moved slug must fail here, not 404 there.
-        self.assertEqual(JOURNEYS_BY_SLUG[QUICK_START_SLUG]["section"], "tutorials")
+        self.assertEqual(JOURNEYS_BY_SLUG[QUICK_START_SLUG]["group"], "journeys")
         self.client.force_login(self.user)
-        self.assertEqual(self.client.get(reverse("tutorial_detail", args=[QUICK_START_SLUG])).status_code, 200)
+        self.assertEqual(self.client.get(reverse("guide_detail", args=[QUICK_START_SLUG])).status_code, 200)
 
     def test_team_members_get_the_documentation_banner_instead(self):
         from accounts.models import Profile, Team
@@ -556,29 +550,25 @@ class JourneysViewTests(TestCase):
         banner = html[start:html.index("data-banner-close", start)]  # up to the banner's close button
         self.assertIn(f'href="{reverse("documentation")}"', banner)
 
-    def test_documentation_leads_to_the_tutorials_then_the_how_to_guides(self):
+    def test_documentation_leads_to_the_guides(self):
         self.client.force_login(self.user)
         response = self.client.get(reverse("documentation"))
         self.assertNotContains(response, "Best practices")
         html = response.content.decode()
-        tutorials = html.index(f'href="{reverse("tutorials")}"')
-        guides = html.index(f'href="{reverse("how_to_guides")}"')
-        self.assertLess(tutorials, guides)
-        for section in SECTIONS.values():
-            self.assertContains(response, section["title"])
-            self.assertContains(response, section["description"])
+        self.assertEqual(html.count(f'href="{reverse("guides")}"'), 1)
+        self.assertContains(response, GUIDES["title"])
+        self.assertContains(response, GUIDES["description"])
         content = html[html.index("Documentation</h2>"):html.index("<footer")]
         self.assertNotIn('href="#"', content)  # no dead cards left
 
     def test_journeys_live_under_documentation(self):
-        self.assertEqual(reverse("how_to_guides"), "/documentation/how-to-guides/")
-        self.assertEqual(reverse("tutorials"), "/documentation/tutorials/")
+        self.assertEqual(reverse("guides"), "/documentation/guides/")
         self.client.force_login(self.user)
         for journey in JOURNEYS:
-            section = SECTIONS[journey["section"]]
+            self.assertEqual(journey_url(journey), f"/documentation/guides/{journey['slug']}/")
             response = self.client.get(journey_url(journey))
             self.assertContains(response, f'<a href="{reverse("documentation")}">Documentation</a>')
-            self.assertContains(response, f'<a href="{reverse(section["list_url"])}">{section["title"]}</a>')
+            self.assertContains(response, f'<a href="{reverse("guides")}">{GUIDES["title"]}</a>')
 
 
 class JourneyInlineLinkTests(TestCase):
@@ -586,7 +576,7 @@ class JourneyInlineLinkTests(TestCase):
         from core.views.journeys import _render_paragraph
 
         html = _render_paragraph('Use <b>this</b> or [contribute your own](journey:contribute-dataset).')
-        self.assertIn(f'<a href="{reverse("how_to_guide_detail", args=["contribute-dataset"])}">contribute your own</a>', html)
+        self.assertIn(f'<a href="{reverse("guide_detail", args=["contribute-dataset"])}">contribute your own</a>', html)
         self.assertIn('&lt;b&gt;this&lt;/b&gt;', html)
 
     def test_bold_text(self):
@@ -612,41 +602,47 @@ class NextJourneyTests(TestCase):
             self.user = User.objects.create_user(email="next@example.com", password="testpass123", is_active=True)
 
     @staticmethod
-    def _section(key):
-        return [journey for journey in JOURNEYS if journey["section"] == key]
+    def _group(key):
+        return [journey for journey in JOURNEYS if journey["group"] == key]
 
-    def test_each_journey_suggests_the_one_after_it_in_its_section(self):
-        self.client.force_login(self.user)
-        for key in SECTIONS:
-            journeys = self._section(key)
-            for journey, following in zip(journeys, journeys[1:]):
-                with self.subTest(journey["slug"]):
-                    response = self.client.get(journey_url(journey))
-                    self.assertContains(response, "Up next")
-                    self.assertContains(response, journey_url(following))
-                    self.assertContains(response, following["title"])
+    def _ordered(self):
+        """Every journey in the order of the Guides page: group by group."""
+        return [journey for key in GROUPS for journey in self._group(key)]
 
-    def test_last_journey_of_a_section_leads_to_the_next_section(self):
+    def test_each_journey_suggests_the_one_after_it_on_the_guides_page(self):
+        # Within a group, and from the last journey of a group to the first of the next one
         self.client.force_login(self.user)
-        keys = list(SECTIONS)
+        ordered = self._ordered()
+        for journey, following in zip(ordered, ordered[1:]):
+            with self.subTest(journey["slug"]):
+                response = self.client.get(journey_url(journey))
+                self.assertEqual(response.context["next_journey"]["slug"], following["slug"])
+                self.assertContains(response, "Up next")
+                self.assertContains(response, journey_url(following))
+                self.assertContains(response, following["title"])
+
+    def test_last_journey_of_a_group_leads_to_the_first_of_the_next_group(self):
+        self.client.force_login(self.user)
+        keys = list(GROUPS)
         for key, following in zip(keys, keys[1:]):
             with self.subTest(key):
-                response = self.client.get(journey_url(self._section(key)[-1]))
-                self.assertContains(response, "Up next")
-                self.assertContains(response, f'href="{reverse(SECTIONS[following]["list_url"])}"')
-                self.assertContains(response, f'Continue with the {SECTIONS[following]["title"].lower()}')
+                response = self.client.get(journey_url(self._group(key)[-1]))
+                self.assertEqual(response.context["next_journey"]["slug"], self._group(following)[0]["slug"])
 
-    def test_last_journey_of_the_last_section_has_nothing_next(self):
+    def test_last_journey_of_the_last_group_has_nothing_next(self):
         self.client.force_login(self.user)
-        response = self.client.get(journey_url(self._section(list(SECTIONS)[-1])[-1]))
+        response = self.client.get(journey_url(self._ordered()[-1]))
         self.assertNotContains(response, "Up next")
+
+    def test_every_group_has_a_journey(self):
+        for key in GROUPS:
+            self.assertTrue(self._group(key), key)
 
     def test_cards_follow_the_order_of_journeys(self):
         self.client.force_login(self.user)
-        for key, section in SECTIONS.items():
-            html = self.client.get(reverse(section["list_url"])).content.decode()
-            positions = [html.index(journey_url(j)) for j in self._section(key)]
-            self.assertEqual(positions, sorted(positions))
+        html = self.client.get(reverse("guides")).content.decode()
+        positions = [html.index(journey_url(j)) for j in self._ordered()]
+        self.assertEqual(positions, sorted(positions))
 
 
 class HousekeepingTaskTests(TestCase):
