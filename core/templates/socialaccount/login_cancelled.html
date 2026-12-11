@@ -1,0 +1,16 @@
+{% extends "accounts/partials/base-auth-message.html" %}
+{% comment %}Replaces allauth's page; it lives in core/templates because allauth's app templates come before the accounts app.{% endcomment %}
+{% block title %}Sign-in cancelled{% endblock %}
+{% block icon %}x-circle{% endblock %}
+{% block heading %}Sign-in cancelled{% endblock %}
+{% block message %}
+<p class="mb-0 text-body-secondary fs-9">The sign-in was cancelled, so you are not signed in.</p>
+{% endblock %}
+{% block actions %}
+<a href="{% url 'openid_connect_login' provider_id='keycloak' %}" class="btn btn-primary">
+  <span data-feather="log-in" class="me-1" style="width:14px;height:14px;"></span>Sign in
+</a>
+<a href="/" class="btn btn-outline-secondary">
+  <span data-feather="home" class="me-1" style="width:14px;height:14px;"></span>Back to website
+</a>
+{% endblock %}

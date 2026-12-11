@@ -1,10 +1,19 @@
 from allauth.account import views as allauth_account_views
 from allauth.socialaccount import views as allauth_social_views
 from django.urls import include, path, reverse_lazy
-from django.views.generic import RedirectView
+from django.views.generic import RedirectView, TemplateView
 from accounts import views
 
 _to_keycloak = RedirectView.as_view(url=reverse_lazy('openid_connect_login', kwargs={'provider_id': 'keycloak'}))
+
+
+class _SocialSignupUnavailable(TemplateView):
+    """allauth's social sign-up form would let the user type any email, unverified by Keycloak.
+    Only a message to contact support is shown, and a POST creates nothing."""
+    template_name = 'socialaccount/signup.html'
+
+    def post(self, request, *args, **kwargs):
+        return self.get(request, *args, **kwargs)
 
 # allauth's own pages are not included wholesale (no `include('allauth.urls')`): its local
 # sign-up, password, email and connection pages would let a user create or change a Django
@@ -14,8 +23,8 @@ allauth_urlpatterns = [
     path('', include('allauth.socialaccount.providers.openid_connect.urls')),
     path('3rdparty/login/cancelled/', allauth_social_views.login_cancelled, name='socialaccount_login_cancelled'),
     path('3rdparty/login/error/', allauth_social_views.login_error, name='socialaccount_login_error'),
-    # Shown when Keycloak's data is not enough to create the user automatically
-    path('3rdparty/signup/', allauth_social_views.signup, name='socialaccount_signup'),
+    # allauth sends the user here when Keycloak's data is not enough to create the user automatically
+    path('3rdparty/signup/', _SocialSignupUnavailable.as_view(), name='socialaccount_signup'),
     path('inactive/', allauth_account_views.account_inactive, name='account_inactive'),
 ]
 

@@ -1,0 +1,8 @@
+{% extends "accounts/partials/base-auth-message.html" %}
+{% comment %}Replaces allauth's page; it lives in core/templates because allauth's app templates come before the accounts app.{% endcomment %}
+{% block title %}Sign-in failed{% endblock %}
+{% block heading %}We could not sign you in{% endblock %}
+{% block message %}
+<p class="mb-1 text-body-secondary fs-9">Your sign-in could not be completed.</p>
+<p class="mb-0 text-body-secondary fs-9">This usually happens when the sign-in page stayed open for a long time or was opened in another tab or browser. Please sign in again. If the problem persists, contact support.</p>
+{% endblock %}

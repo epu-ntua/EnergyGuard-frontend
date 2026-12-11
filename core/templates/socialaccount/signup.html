@@ -1,0 +1,21 @@
+{% extends "accounts/partials/base-auth-message.html" %}
+{% comment %}
+Replaces allauth's sign-up form, shown when Keycloak's data is not enough to create the user
+(no email, or an email another account already uses). The form would let the user type any
+email, unverified by Keycloak, so it is not offered: support resolves the account instead.
+It lives in core/templates because allauth's app templates come before the accounts app.
+{% endcomment %}
+{% block title %}Account setup{% endblock %}
+{% block heading %}We could not set up your account{% endblock %}
+{% block message %}
+<p class="mb-1 text-body-secondary fs-9">Your account details could not be used to create an account on the platform, for example because the email address is missing or already in use.</p>
+<p class="mb-0 text-body-secondary fs-9">Please contact support and mention the email address you signed in with.</p>
+{% endblock %}
+{% block actions %}
+<a href="mailto:support@energy-guard.eu" class="btn btn-primary">
+  <span data-feather="help-circle" class="me-1" style="width:14px;height:14px;"></span>Contact support
+</a>
+<a href="/" class="btn btn-outline-secondary">
+  <span data-feather="home" class="me-1" style="width:14px;height:14px;"></span>Back to website
+</a>
+{% endblock %}

@@ -2,7 +2,7 @@ import json
 
 from django.contrib.admin.models import CHANGE, DELETION, LogEntry
 from django.contrib.contenttypes.models import ContentType
-from django.test import TestCase, Client, override_settings
+from django.test import TestCase, Client, RequestFactory, override_settings
 from django.urls import reverse
 
 from accounts.models import User
@@ -555,7 +555,7 @@ class PreapprovedEmailSignupTests(TestCase):
     def setUp(self):
         from types import SimpleNamespace
         from unittest.mock import patch
-        from allauth.exceptions import ImmediateHttpResponse
+        from allauth.core.exceptions import ImmediateHttpResponse
         from django.contrib.sessions.backends.db import SessionStore
         from django.test import RequestFactory
         from accounts.adapter import KeycloakApprovalAdapter
@@ -754,3 +754,89 @@ class LocalAccountPagesClosedTests(TestCase):
         request = RequestFactory().get("/")
         self.assertFalse(get_adapter(request).is_open_for_signup(request))
         self.assertTrue(KeycloakApprovalAdapter(request).is_open_for_signup(request, sociallogin=None))
+
+
+class KeycloakLoginErrorTests(TestCase):
+    """A failed Keycloak callback is retried once with a fresh sign-in; a second failure in the
+    retry window shows our error page instead of a redirect loop."""
+
+    CALLBACK = "/accounts/oidc/keycloak/login/callback/"
+
+    def setUp(self):
+        self.keycloak_login = reverse("openid_connect_login", kwargs={"provider_id": "keycloak"})
+
+    def _lost_state_callback(self):
+        # A state the session never stored, as after an expired session or another browser
+        with self.assertLogs("accounts.adapter", level="WARNING") as logs:
+            response = self.client.get(self.CALLBACK, {"state": "unknown", "code": "abc"})
+        self.assertIn("state_lost=True", logs.output[0])
+        return response
+
+    def test_lost_state_restarts_the_sign_in(self):
+        response = self._lost_state_callback()
+        self.assertRedirects(response, self.keycloak_login, fetch_redirect_response=False)
+
+    def test_second_failure_shows_our_error_page_not_a_loop(self):
+        self._lost_state_callback()
+        response = self._lost_state_callback()
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "We could not sign you in")
+        self.assertNotContains(response, "Third-Party Login Failure")
+
+    def test_retry_is_allowed_again_after_the_window(self):
+        from accounts.adapter import LOGIN_RETRY_SESSION_KEY, LOGIN_RETRY_WINDOW_SECONDS
+        import time
+        self._lost_state_callback()
+        session = self.client.session
+        session[LOGIN_RETRY_SESSION_KEY] = time.time() - LOGIN_RETRY_WINDOW_SECONDS - 1
+        session.save()
+        response = self._lost_state_callback()
+        self.assertRedirects(response, self.keycloak_login, fetch_redirect_response=False)
+
+    def test_cancel_in_keycloak_shows_the_cancelled_page_without_a_retry(self):
+        from accounts.adapter import LOGIN_RETRY_SESSION_KEY
+        from allauth.socialaccount.internal import statekit
+        # A real state, so the callback reaches Keycloak's error and not the lost-state path
+        session = self.client.session
+        request = RequestFactory().get("/")
+        request.session = session
+        state_id = statekit.stash_state(request, {"process": "login"})
+        session.save()
+        with self.assertLogs("accounts.adapter", level="WARNING") as logs:
+            response = self.client.get(self.CALLBACK, {"state": state_id, "error": "access_denied"})
+        self.assertIn("keycloak_error='access_denied'", logs.output[0])
+        self.assertRedirects(response, reverse("socialaccount_login_cancelled"), fetch_redirect_response=False)
+        self.assertNotIn(LOGIN_RETRY_SESSION_KEY, self.client.session)
+
+    def test_signed_in_user_goes_home_instead_of_signing_in_again(self):
+        # e.g. the callback reloaded after a successful sign-in
+        self.client.force_login(User.objects.create_user(email="member@example.com", password=None))
+        response = self._lost_state_callback()
+        self.assertRedirects(response, "/", fetch_redirect_response=False)
+
+
+class AllauthPagesUseOurTemplatesTests(TestCase):
+    """allauth's unstyled pages are replaced by core/templates overrides."""
+
+    def test_error_page(self):
+        response = self.client.get("/accounts/3rdparty/login/error/")
+        self.assertContains(response, "We could not sign you in")
+        self.assertNotContains(response, "Change Email")
+
+    def test_cancelled_page(self):
+        response = self.client.get("/accounts/3rdparty/login/cancelled/")
+        self.assertContains(response, "Sign-in cancelled")
+        self.assertNotContains(response, "Change Email")
+
+    def test_inactive_page(self):
+        response = self.client.get("/accounts/inactive/")
+        self.assertContains(response, "Your account is not active")
+        self.assertNotContains(response, "Change Email")
+
+    def test_social_signup_shows_a_message_and_post_creates_no_user(self):
+        response = self.client.get("/accounts/3rdparty/signup/")
+        self.assertContains(response, "We could not set up your account")
+        self.assertNotContains(response, "<form", html=False)
+        response = self.client.post("/accounts/3rdparty/signup/", {"email": "intruder@example.com"})
+        self.assertContains(response, "We could not set up your account")
+        self.assertFalse(User.objects.filter(email="intruder@example.com").exists())

@@ -1,0 +1,17 @@
+{% extends "accounts/partials/base-auth-message.html" %}
+{% comment %}Replaces allauth's page; it lives in core/templates because allauth's app templates come before the accounts app.{% endcomment %}
+{% block title %}Account inactive{% endblock %}
+{% block icon %}lock{% endblock %}
+{% block heading %}Your account is not active{% endblock %}
+{% block message %}
+<p class="mb-1 text-body-secondary fs-9">Your account is awaiting approval or has been deactivated by an administrator.</p>
+<p class="mb-0 text-body-secondary fs-9">You will receive an email once it is activated. If you think this is a mistake, contact support.</p>
+{% endblock %}
+{% block actions %}
+<a href="/" class="btn btn-primary">
+  <span data-feather="home" class="me-1" style="width:14px;height:14px;"></span>Back to website
+</a>
+<a href="mailto:support@energy-guard.eu" class="btn btn-outline-secondary">
+  <span data-feather="help-circle" class="me-1" style="width:14px;height:14px;"></span>Contact support
+</a>
+{% endblock %}

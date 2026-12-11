@@ -1,0 +1,87 @@
+{% load static %}
+{% comment %}
+Card page for the messages of the Keycloak sign-in flow (login error, cancelled, inactive...).
+It replaces allauth's unstyled pages; the visitor is usually signed out, so there is no sign-out button.
+Blocks: title, icon (feather name), heading, message, actions.
+{% endcomment %}
+<!DOCTYPE html>
+<html lang="en-US" dir="ltr" data-navigation-type="default" data-navbar-horizontal-shape="default">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Sign in{% endblock %} | EnergyGuard</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'assets/img/logo/EnergyGuard_logo 32x24.png' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="{% static 'assets/css/theme.min.css' %}" type="text/css" rel="stylesheet" id="style-default">
+  <link href="{% static 'assets/css/user.min.css' %}" type="text/css" rel="stylesheet" id="user-style-default">
+  <meta name="theme-color" content="#ffffff">
+  <script src="{% static 'assets/js/config.js' %}"></script>
+</head>
+
+<body>
+  <main class="main" id="top">
+    <nav class="navbar navbar-top fixed-top navbar-expand" id="navbarDefault">
+      <div class="collapse navbar-collapse justify-content-between">
+        <div class="navbar-logo">
+          <a class="navbar-brand me-1 me-sm-3" href="/">
+            <div class="d-flex align-items-center">
+              <img src="{% static 'assets/img/logo/EnergyGuard_Site-1024x640.png' %}" alt="energyguard" width="179" class="d-none d-sm-block"/>
+              <img src="{% static 'assets/img/logo/EnergyGuard_logo-192x174.png' %}" alt="energyguard-mobile" width="49" class="d-block d-sm-none">
+            </div>
+          </a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="content mt-0">
+      <div class="row g-4 justify-content-center" style="min-height: 80vh; align-items: center;">
+        <div class="col-12 col-sm-10 col-md-8 col-lg-6 col-xl-5">
+          <div class="card shadow-sm">
+            <div class="card-body p-4 p-sm-5">
+              <h4 class="mb-3 d-flex align-items-center gap-2">
+                {% block heading %}{% endblock %}
+                <span data-feather="{% block icon %}alert-circle{% endblock %}" style="width:20px;height:20px;color:var(--phoenix-primary);"></span>
+              </h4>
+              {% block message %}{% endblock %}
+              <div class="d-flex gap-2 flex-wrap mt-4">
+                {% block actions %}
+                <a href="{% url 'openid_connect_login' provider_id='keycloak' %}" class="btn btn-primary">
+                  <span data-feather="log-in" class="me-1" style="width:14px;height:14px;"></span>Sign in again
+                </a>
+                <a href="mailto:support@energy-guard.eu" class="btn btn-outline-secondary">
+                  <span data-feather="help-circle" class="me-1" style="width:14px;height:14px;"></span>Contact support
+                </a>
+                {% endblock %}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% include "core/footer.html" %}
+    </div>
+
+    <script>
+      var navbarTopStyle = window.config.config.phoenixNavbarTopStyle;
+      var navbarTop = document.querySelector('.navbar-top');
+      if (navbarTopStyle === 'darker') {
+        navbarTop.setAttribute('data-navbar-appearance', 'darker');
+      }
+    </script>
+  </main>
+
+  <script src="{% static 'vendors/popper/popper.min.js' %}"></script>
+  <script src="{% static 'vendors/bootstrap/bootstrap.min.js' %}"></script>
+  <!-- phoenix.js uses anchor, is, lodash and dayjs when it loads -->
+  <script src="{% static 'vendors/anchorjs/anchor.min.js' %}"></script>
+  <script src="{% static 'vendors/is/is.min.js' %}"></script>
+  <script src="{% static 'vendors/fontawesome/all.min.js' %}"></script>
+  <script src="{% static 'vendors/lodash/lodash.min.js' %}"></script>
+  <script src="{% static 'vendors/feather-icons/feather.min.js' %}"></script>
+  <script src="{% static 'vendors/dayjs/dayjs.min.js' %}"></script>
+  <script src="{% static 'assets/js/phoenix.js' %}"></script>
+</body>
+
+</html>
