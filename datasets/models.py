@@ -15,7 +15,7 @@ REVIEW_PERMISSION = 'datasets.review_dataset'
 # ordinary user upload, so it has no other stable marker.
 # Empty on purpose: the tutorial's example notebook is no longer copied with
 # its dataset but downloaded from the AI Models page
-# (core/views/ai_models.py, STARTER_NOTEBOOK_KEY), so that there is one copy of it.
+# (core/views/ai_models.py, the card's notebook), so that there is one copy of it.
 PROVISION_NOTEBOOKS = {}
 
 
