@@ -132,7 +132,7 @@ AI_MODELS = [
             'In Datasets, load "SMART Building Energy Demand (Tutorial)" into your project.',
             'Choose "Load notebook": JupyterHub opens on it, in your "notebooks" folder. To keep a '
             'copy on your computer, choose "Download notebook" instead.',
-            'Follow the Quick start tutorial, which runs the notebook step by step.',
+            'Follow the Quick start guide, which runs the notebook step by step.',
         ],
         'color': 'info',
         'badge': 'available',

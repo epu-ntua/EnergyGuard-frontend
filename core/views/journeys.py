@@ -12,8 +12,8 @@ A journey can open with a `scenario`: one or two sentences about a persona and w
 want to achieve. `icon` is its FontAwesome icon.
 
 The order of JOURNEYS is the order of the cards within each group. Each journey suggests
-the next one of its group as its next journey, and the last one of a group the first
-one of the next group.
+the next one of its group as its next journey, and the last one of a group leads on to
+the next group of the Guides page.
 
 Each step has a title, a short `body` (one paragraph per item), `optional` when the
 journey works without it, an optional `link` to
@@ -89,12 +89,14 @@ JOURNEYS = [
             'limitations, listed below, and '
             '[Your own Python environments and kernels](journey:custom-kernels) explains how to add the '
             'libraries it needs.',
+            'New to the platform? [Platform at a glance](journey:platform-at-a-glance) describes each '
+            'part of it on one page.',
         ],
         'icon': 'fa-rocket',
         'audience': 'New users, AI developers and data scientists',
         # Estimate, not timed yet: time a full run through the steps and correct it.
         'duration': 'About 1 to 1.5 hours',
-        'tools': 'Dashboard, Datasets, AI Models, Projects, JupyterHub, MLflow, Trustworthiness Assessments',
+        'tools': 'Datasets, AI Models & Services, Projects, JupyterHub, MLflow, Trustworthiness Assessments',
         # The server's limits are also given in the notes of 'custom-kernels': keep both in step
         # with the JupyterHub configuration.
         'limitations': [
@@ -116,8 +118,7 @@ JOURNEYS = [
                 'body': [
                     'Everything you do in this tutorial (data, runs, models and assessments) is collected '
                     'in a project, so start with one.',
-                    'The Dashboard shows what the platform offers. Then, in Projects, choose "Add new '
-                    'project", give it a name that starts with your name, for example "sam smart building '
+                    'In Projects, choose "Add new project", give it a name that starts with your name, for example "sam smart building '
                     'forecast", and choose the project type AI Model.',
                     'Your runs are logged in an experiment of this project, so create one for this tutorial. '
                     'On the confirmation page, choose "Open project", then choose "New experiment" in the '
@@ -156,7 +157,7 @@ JOURNEYS = [
                     'notebook trains three and logs each one.',
                     # "Load notebook" provisions it with force_notebook_refresh false: a copy the user
                     # already has is kept (core/views/ai_models.py, load_starter_notebook).
-                    'In [AI Models](ai_models), open the "Smart Building Forecasting" card and choose '
+                    'In Assets, open [AI Models & Services](ai_models), open the "Smart Building Forecasting" card and choose '
                     '"Load notebook". The example notebook of the tutorial dataset, '
                     'smart_building_forecasting.ipynb, is copied into your "notebooks" folder and '
                     'JupyterHub opens on it. A sign-in page might appear first: click the sign-in button to '
@@ -175,8 +176,6 @@ JOURNEYS = [
                     'rest: a naive baseline that repeats the same hour of the previous day (24 steps '
                     'earlier), a linear regression and a small neural network. Each model is logged as a '
                     'run in your experiment, with its parameters, its metrics and the model itself.',
-                    'Section 8 of the notebook packs the notebook for the code analysis in step 8 of this '
-                    'tutorial, and explains how to read its results.',
                     'With your own model, drag your notebook into the "notebooks" folder of the JupyterHub '
                     'file browser. In it, select the experiment you created in step 1 with '
                     'mlflow.set_experiment, and log each model you train as a separate run, with its '
@@ -199,8 +198,7 @@ JOURNEYS = [
             {
                 'title': 'Compare the runs',
                 'body': [
-                    'Now find out which model forecasts best and, with the example notebook, whether it '
-                    'beats the naive baseline.',
+                    'Now find out which model forecasts best.',
                     'In Projects, open your project and click the experiment\'s name in the Experiments '
                     'table. The first time, MLflow asks you to log in again: choose "Login with Keycloak". '
                     'MLflow then opens on the experiment, where you can tick the runs and choose "Compare" '
@@ -316,8 +314,8 @@ JOURNEYS = [
             {
                 'title': 'Review your project',
                 'body': [
-                    'Look back at all your work in one place, as someone who has to decide whether to trust '
-                    'your model would.',
+                    'Look back at all your work in one place, as a reviewer would before trusting your '
+                    'model.',
                     'Open your project: Performance Metrics shows every run of your experiment (click a run '
                     'to highlight it on every chart). Then open the "Results" tab of Trustworthiness '
                     'Assessments: it lists your assessments, each with a one-line summary of its findings.',
@@ -821,6 +819,17 @@ JOURNEYS = [
         ],
     },
     {
+        'slug': 'platform-at-a-glance',
+        'group': 'reference',
+        'title': 'Platform at a glance',
+        'summary': 'What each part of the platform is, and when the guides use it.',
+        'icon': 'fa-map',
+        'audience': 'New users',
+        'duration': 'About 5 minutes to read',
+        'tools': 'Every part of the platform',
+        'template': 'core/guides/platform-at-a-glance.html',
+    },
+    {
         'slug': 'custom-kernels',
         'group': 'reference',
         'title': 'Your own Python environments and kernels',
@@ -1185,17 +1194,21 @@ def _group_journeys(group):
     return [journey for journey in JOURNEYS if journey['group'] == group]
 
 
-def _journeys_in_order():
-    """Every journey in the order of the Guides page: group by group, as in GROUPS."""
-    return [journey for group in GROUPS for journey in _group_journeys(group)]
-
-
 def _next_journey(journey):
-    """The journey after `journey` on the Guides page, or None for the last one. The last
-    journey of a group leads to the first one of the next group."""
-    ordered = _journeys_in_order()
-    position = [other['slug'] for other in ordered].index(journey['slug'])
-    return ordered[position + 1] if position + 1 < len(ordered) else None
+    """The journey after `journey` in its own group, or None for the last one."""
+    siblings = _group_journeys(journey['group'])
+    position = [sibling['slug'] for sibling in siblings].index(journey['slug'])
+    return siblings[position + 1] if position + 1 < len(siblings) else None
+
+
+def _next_group(group):
+    """The group after `group` in GROUPS, with its key, or None for the last one."""
+    keys = list(GROUPS)
+    position = keys.index(group)
+    if position + 1 == len(keys):
+        return None
+    key = keys[position + 1]
+    return {'key': key, **GROUPS[key]}
 
 
 @login_required
@@ -1216,6 +1229,7 @@ def journey_detail(request, slug):
     journey = JOURNEYS_BY_SLUG.get(slug)
     if journey is None:
         raise Http404
+    next_journey = _next_journey(journey)
     return render(request, journey.get('template', 'core/journey-detail.html'), {
         'show_sidebar': True,
         'active_navbar_page': 'documentation',
@@ -1229,5 +1243,7 @@ def journey_detail(request, slug):
             for extra in journey.get('extras', [])
         ],
         'notes': [_render_paragraph(paragraph) for paragraph in journey.get('notes', [])],
-        'next_journey': _next_journey(journey),
+        'next_journey': next_journey,
+        # The last journey of a group leads on to the next group of the Guides page instead.
+        'next_group': None if next_journey else _next_group(journey['group']),
     })

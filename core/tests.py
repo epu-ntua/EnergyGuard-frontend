@@ -481,6 +481,24 @@ class JourneysViewTests(TestCase):
         guide = JOURNEYS_BY_SLUG["robustness-guide"]
         self.assertIn(f"{guide['duration']} · {guide['tools']}", html)
 
+    def test_platform_at_a_glance_shows_its_two_tables(self):
+        self.client.force_login(self.user)
+        guide = JOURNEYS_BY_SLUG["platform-at-a-glance"]
+        self.assertEqual(guide["group"], "reference")
+        response = self.client.get(journey_url(guide))
+        self.assertTemplateUsed(response, "core/guides/platform-at-a-glance.html")
+        html = response.content.decode()
+        self.assertEqual(html.count("<table"), 2)
+        self.assertEqual(re.findall(r'id="([^"]+)" data-toc-number', html), ["main-platform", "project-tools"])
+        # The words of the project, not of the platform, stay out of it
+        self.assertNotRegex(html, r"\bJ[12]s?\b")
+
+    def test_quick_start_links_to_platform_at_a_glance(self):
+        self.client.force_login(self.user)
+        html = self.client.get(journey_url(JOURNEYS_BY_SLUG[QUICK_START_SLUG])).content.decode()
+        intro = html[html.index("data-journey-intro"):html.index("data-journey-limitations")]
+        self.assertIn(f'href="{journey_url(JOURNEYS_BY_SLUG["platform-at-a-glance"])}"', intro)
+
     def test_assessment_guide_links_to_the_robustness_guide(self):
         self.client.force_login(self.user)
         html = self.client.get(journey_url(JOURNEYS_BY_SLUG["assess-project"])).content.decode()
@@ -609,25 +627,29 @@ class NextJourneyTests(TestCase):
         """Every journey in the order of the Guides page: group by group."""
         return [journey for key in GROUPS for journey in self._group(key)]
 
-    def test_each_journey_suggests_the_one_after_it_on_the_guides_page(self):
-        # Within a group, and from the last journey of a group to the first of the next one
+    def test_each_journey_suggests_the_one_after_it_in_its_group(self):
         self.client.force_login(self.user)
-        ordered = self._ordered()
-        for journey, following in zip(ordered, ordered[1:]):
-            with self.subTest(journey["slug"]):
-                response = self.client.get(journey_url(journey))
-                self.assertEqual(response.context["next_journey"]["slug"], following["slug"])
-                self.assertContains(response, "Up next")
-                self.assertContains(response, journey_url(following))
-                self.assertContains(response, following["title"])
+        for key in GROUPS:
+            journeys = self._group(key)
+            for journey, following in zip(journeys, journeys[1:]):
+                with self.subTest(journey["slug"]):
+                    response = self.client.get(journey_url(journey))
+                    self.assertEqual(response.context["next_journey"]["slug"], following["slug"])
+                    self.assertContains(response, "Up next")
+                    self.assertContains(response, journey_url(following))
+                    self.assertContains(response, following["title"])
 
-    def test_last_journey_of_a_group_leads_to_the_first_of_the_next_group(self):
+    def test_last_journey_of_a_group_leads_to_the_next_group(self):
+        # The quick start ends with "Continue with the how-to guides", not with a single guide
         self.client.force_login(self.user)
         keys = list(GROUPS)
         for key, following in zip(keys, keys[1:]):
             with self.subTest(key):
                 response = self.client.get(journey_url(self._group(key)[-1]))
-                self.assertEqual(response.context["next_journey"]["slug"], self._group(following)[0]["slug"])
+                self.assertIsNone(response.context["next_journey"])
+                self.assertContains(response, "Up next")
+                self.assertContains(response, f'href="{reverse("guides")}#{following}"')
+                self.assertContains(response, f'Continue with the {GROUPS[following]["title"].lower()}')
 
     def test_last_journey_of_the_last_group_has_nothing_next(self):
         self.client.force_login(self.user)

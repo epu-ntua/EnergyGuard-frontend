@@ -1,0 +1,66 @@
+{% extends "core/journey-detail.html" %}
+{% comment %}
+"Platform at a glance", the "platform-at-a-glance" journey in core/views/journeys.py: what each
+part of the platform is and when the guides use it. Reference material in two tables, so it has
+its own template instead of steps; the header and the "Up next" card come from
+journey-detail.html. Written from the documentation owner's Platform_at_a_glance_v0.1.md, checked
+against platform v1.21.0 on 4 Dec 2026: keep the menu and button names in step with the platform.
+{% endcomment %}
+
+{% block head %}
+{{ block.super }}
+<style>
+  .pg-label { letter-spacing: .06em; }
+  .pg-table td:first-child { font-weight: 600; color: var(--phoenix-emphasis-color); white-space: nowrap; }
+</style>
+{% endblock head %}
+
+{# The tables need more width than the reading column of the step guides #}
+{% block journey_column %}col-12 col-xl-9{% endblock journey_column %}
+
+{# "On this page" (core/partials/doc-toc.html) lists the two tables by their data-toc-label #}
+{% block journey_toc %}{% include "core/partials/doc-toc.html" with column_class="col-xl-3 ps-xl-5" %}{% endblock journey_toc %}
+
+{% block journey_body %}
+<div class="text-body-secondary fs-8-5" data-platform-at-a-glance>
+
+  <div class="card border border-translucent mb-5" id="main-platform" data-toc-number="01" data-toc-label="Main platform">
+    <div class="card-body p-4 p-lg-5">
+      <h3 class="fw-bolder text-body-emphasis fs-8 border-bottom border-translucent pb-3 mb-4">Main platform</h3>
+      <div class="table-responsive">
+        <table class="table table-sm fs-9 mb-0 pg-table">
+          <thead><tr class="text-uppercase fs-10 pg-label"><th style="width:22%;">Area</th><th>What it is</th><th style="width:30%;">When a guide uses it</th></tr></thead>
+          <tbody>
+            <tr><td>Dashboard</td><td>The home page: counts of your projects, datasets and AI models, and links to the quick start and the documentation</td><td>At the start of a guide</td></tr>
+            <tr><td>Projects</td><td>Your workspaces. A project page holds its description, the datasets used, Performance Metrics, the Experiments table (with New experiment), and the buttons Open in Jupyter and Open in MLflow</td><td>Create one project per guide; everything you do is attached to it</td></tr>
+            <tr><td>Assets › Datasets</td><td>Public and your own datasets, each with Preview Data, a Metadata Table, Download and Load in Project</td><td>Pick the data for a guide and load it into your project</td></tr>
+            <tr><td>Assets › AI Models &amp; Services</td><td>Ready-made models and services, marked Available, Request access or Coming soon</td><td>Browse them after the quick start; some guides build on them</td></tr>
+            <tr><td>Assets › DTs &amp; Facilities</td><td>Digital twins and physical test facilities of the pilots, with experiment requests</td><td>In the digital twin guide</td></tr>
+            <tr><td>Trustworthiness Assessments</td><td>AI Act Questionnaire, Code Analysis and Adversarial Robustness; the Results tab lists every report with a one-line summary of its findings</td><td>After training: test the model and the code, check AI Act obligations</td></tr>
+            <tr><td>Documentation</td><td>Guides: end-to-end journeys, how-to guides and reference</td><td>When you need the steps again</td></tr>
+            <tr><td>HPC Usage</td><td>Access to the MeluXina supercomputer (under construction)</td><td>Not used in the guides yet</td></tr>
+            <tr><td>Data Space</td><td>Data exchange with external participants, with its own login</td><td>Not used in the guides yet</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card border border-translucent mb-5" id="project-tools" data-toc-number="02" data-toc-label="Tools of your project">
+    <div class="card-body p-4 p-lg-5">
+      <h3 class="fw-bolder text-body-emphasis fs-8 border-bottom border-translucent pb-3 mb-4">Two tools that open from your project page</h3>
+      <div class="table-responsive">
+        <table class="table table-sm fs-9 mb-0 pg-table">
+          <thead><tr class="text-uppercase fs-10 pg-label"><th style="width:22%;">Tool</th><th>What it is</th><th style="width:30%;">When a guide uses it</th></tr></thead>
+          <tbody>
+            {# The server's limits are also given in the quick start and 'custom-kernels': keep them in step #}
+            <tr><td>JupyterHub<br><span class="fw-normal text-body-tertiary">Open in Jupyter</span></td><td>Your own notebook server: 3 GB of memory, 1 vCPU core, no GPU. The file browser shows datasets/ (filled by Load in Project) and notebooks/</td><td>To run the notebook of a guide and download the files it writes</td></tr>
+            <tr><td>MLflow<br><span class="fw-normal text-body-tertiary">Open in MLflow</span></td><td>Tracks every training run with its settings, errors and model; Compare puts runs side by side; the model registry keeps named versions</td><td>To compare models and register the one you trust. The first time, choose Login with Keycloak</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock journey_body %}
