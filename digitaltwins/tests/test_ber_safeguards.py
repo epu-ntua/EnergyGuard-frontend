@@ -13,11 +13,11 @@ from django.urls import reverse
 from django.utils.module_loading import import_string
 
 from digitaltwins.ber.services.requests import MAX_PENDING_PER_USER, MAX_SUBMISSIONS_PER_DAY
-from digitaltwins.ber.services.validation import validate_ber_experiment
+from digitaltwins.ber.services.validation import validate_ber_submission
 from digitaltwins.ber.views.requester import _submit_dedup_key
 from digitaltwins.models import BerExperimentRequest
 
-from .ber_factories import VALID_EXPERIMENT, make_completed_request, make_request, make_user
+from .ber_factories import VALID_SUBMISSION, make_completed_request, make_request, make_user
 from .fakes import SAMPLE_LP, fake_object_storage, queued_task_funcs
 
 Status = BerExperimentRequest.Status
@@ -32,7 +32,7 @@ class SubmissionLimitTests(TestCase):
     def setUp(self):
         self.client.force_login(self.user)
 
-    def _submit(self, experiment=VALID_EXPERIMENT):
+    def _submit(self, experiment=VALID_SUBMISSION):
         return self.client.post(
             reverse('ber-hydrogen-submit'), data=json.dumps(experiment), content_type='application/json',
         )
@@ -96,12 +96,12 @@ class DuplicateSubmissionTests(TestCase):
         cls.user = make_user('dedup@example.com')
 
     def test_identical_submission_while_the_first_is_still_being_created(self):
-        cleaned, _ = validate_ber_experiment(VALID_EXPERIMENT)
+        cleaned, _ = validate_ber_submission(VALID_SUBMISSION)
         cache.add(_submit_dedup_key(self.user.pk, cleaned), 0, timeout=30)  # the first one holds the claim
         self.client.force_login(self.user)
 
         response = self.client.post(
-            reverse('ber-hydrogen-submit'), data=json.dumps(VALID_EXPERIMENT), content_type='application/json',
+            reverse('ber-hydrogen-submit'), data=json.dumps(VALID_SUBMISSION), content_type='application/json',
         )
 
         self.assertEqual(response.status_code, 409)
@@ -175,7 +175,7 @@ class EmailLinkTests(TestCase):
     def test_submission_email_is_queued_without_a_url(self):
         self.client.force_login(self.requester)
         self.client.post(
-            reverse('ber-hydrogen-submit'), data=json.dumps(VALID_EXPERIMENT), content_type='application/json',
+            reverse('ber-hydrogen-submit'), data=json.dumps(VALID_SUBMISSION), content_type='application/json',
             HTTP_HOST='147.102.6.166',
         )
 

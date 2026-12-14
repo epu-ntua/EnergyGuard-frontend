@@ -19,7 +19,7 @@ from ..exports import ber_source_prefix
 from ..services import requests as ber_requests
 from ..services.requests import SubmissionLimitError
 from ..services.results import BER_SIGNAL_INFO, get_ber_results
-from ..services.validation import validate_ber_experiment
+from ..services.validation import setpoint_ranges, validate_ber_submission
 from .shared import PAGE_SIZE, result_file_response
 
 logger = logging.getLogger(__name__)
@@ -30,7 +30,8 @@ BER_VALIDATION_CHECKS = [
     'Time values are progressive',
     'Control mode is valid',
     'Regeneration mode is valid',
-    'Setpoints within allowed range',
+    'Electrolyzer unit and start condition chosen',
+    'Setpoints within the range of the chosen unit',
     'Total experiment duration does not exceed 8 hours (28.800 seconds)',
 ]
 
@@ -77,12 +78,14 @@ def _submit_dedup_key(user_id, cleaned):
 @login_required
 def ber_hydrogen_dt(request):
     return dt_render(request, 'digitaltwins/ber/workspace.html',
-                     validation_checks=BER_VALIDATION_CHECKS, sample_json=BER_SAMPLE_JSON)
+                     validation_checks=BER_VALIDATION_CHECKS, sample_json=BER_SAMPLE_JSON,
+                     units=setpoint_ranges(), starts=BerExperimentRequest.Start.choices)
 
 
 @login_required
 def ber_hydrogen_documentation(request):
-    return dt_render(request, 'digitaltwins/ber/documentation.html', sample_json=BER_SAMPLE_JSON)
+    return dt_render(request, 'digitaltwins/ber/documentation.html', sample_json=BER_SAMPLE_JSON,
+                     units=setpoint_ranges())
 
 
 @login_required
@@ -96,7 +99,7 @@ def ber_experiment_submit(request):
     except (json.JSONDecodeError, ValueError):
         return JsonResponse({'error': 'Invalid request body.'}, status=400)
 
-    cleaned, error = validate_ber_experiment(body)
+    cleaned, error = validate_ber_submission(body)
     if error:
         return JsonResponse({'error': error}, status=400)
 
@@ -112,7 +115,9 @@ def ber_experiment_submit(request):
         return JsonResponse({'error': 'This experiment is already being submitted.'}, status=409)
 
     try:
-        experiment_request = ber_requests.submit_request(request.user, cleaned)
+        experiment_request = ber_requests.submit_request(
+            request.user, cleaned['experiment'], unit=cleaned['unit'], start=cleaned['start'],
+        )
     except SubmissionLimitError as exc:
         cache.delete(dedup_key)  # nothing was created: a later retry must not be blocked
         return JsonResponse({'error': str(exc)}, status=429)

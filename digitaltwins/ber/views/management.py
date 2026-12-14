@@ -47,6 +47,16 @@ def _list_url(status, page, selected_id=None):
     return f'{url}?{urlencode(query)}' if query else url
 
 
+def experiment_filename(experiment_request):
+    """The name of the experiment JSON staff download, e.g. experiment_412_ber_14kw_cold.json.
+
+    The file holds only the commands, as before units existed (BER may feed it to its own
+    tools), so the name carries the unit and start the requester chose on the form. A
+    request from before the choice has no start: experiment_12_ber_14kw.json."""
+    parts = [str(experiment_request.pk), experiment_request.unit, experiment_request.start]
+    return f"experiment_{'_'.join(part for part in parts if part)}.json"
+
+
 def _request_summary(experiment_request):
     commands = experiment_request.experiment_json or []
     duration = max((command.get('time', 0) for command in commands), default=0)
@@ -54,7 +64,7 @@ def _request_summary(experiment_request):
     return {
         'command_count': len(commands),
         'duration_label': format_duration(duration),
-        'json_filename': f'experiment_{experiment_request.pk}.json',
+        'json_filename': experiment_filename(experiment_request),
         'json_size_label': f'{json_size / 1024:.1f} KB',
         # Same name the download is served under (see result_file_response).
         'result_filename': result_filename(experiment_request) if experiment_request.result_key else '',
@@ -271,7 +281,7 @@ def ber_management_experiment_download(request, request_id):
     response = HttpResponse(
         json.dumps(experiment_request.experiment_json, indent=2), content_type='application/json',
     )
-    response['Content-Disposition'] = f'attachment; filename="experiment_{experiment_request.pk}.json"'
+    response['Content-Disposition'] = f'attachment; filename="{experiment_filename(experiment_request)}"'
     return response
 
 

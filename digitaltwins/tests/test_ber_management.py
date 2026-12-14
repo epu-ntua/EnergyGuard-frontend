@@ -131,9 +131,23 @@ class BerManagementListTests(TestCase):
         response = self.client.get(reverse('ber-management-experiment-download', args=[self.pending.pk]))
 
         self.assertEqual(json.loads(response.content), self.pending.experiment_json)
+        # A request from before the start choice: the unit only
         self.assertEqual(
-            response['Content-Disposition'], f'attachment; filename="experiment_{self.pending.pk}.json"',
+            response['Content-Disposition'], f'attachment; filename="experiment_{self.pending.pk}_ber_14kw.json"',
         )
+
+    def test_experiment_json_name_carries_the_unit_and_start(self):
+        experiment_request = make_request(
+            self.pending.user, unit=BerExperimentRequest.Unit.CEDER_7KW, start=BerExperimentRequest.Start.HOT,
+        )
+        name = f'experiment_{experiment_request.pk}_ceder_7kw_hot.json'
+
+        response = self.client.get(reverse('ber-management-experiment-download', args=[experiment_request.pk]))
+        # The file itself is the commands only, as before
+        self.assertEqual(json.loads(response.content), experiment_request.experiment_json)
+        self.assertEqual(response['Content-Disposition'], f'attachment; filename="{name}"')
+        # The panel names the file the same way
+        self.assertContains(self.client.get(reverse('ber-management-panel', args=[experiment_request.pk])), name)
 
 
 class BerDecisionTests(TestCase):

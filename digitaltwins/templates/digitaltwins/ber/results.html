@@ -174,8 +174,12 @@
                                     <dl class="row fs-9 mb-0">
                                         <dt class="col-6 text-body-tertiary fw-normal">Experiment ID</dt>
                                         <dd class="col-6 fw-semibold text-body-emphasis mb-1">{{ experiment_id }}</dd>
-                                        <dt class="col-6 text-body-tertiary fw-normal">Node</dt>
-                                        <dd class="col-6 fw-semibold text-body-emphasis mb-1">BER PEM Electrolyzer</dd>
+                                        <dt class="col-6 text-body-tertiary fw-normal">Electrolyzer unit</dt>
+                                        <dd class="col-6 fw-semibold text-body-emphasis mb-1">{{ experiment_request.get_unit_display }}</dd>
+                                        {% if experiment_request.start %}
+                                        <dt class="col-6 text-body-tertiary fw-normal">Start condition</dt>
+                                        <dd class="col-6 fw-semibold text-body-emphasis mb-1">{{ experiment_request.get_start_display }}</dd>
+                                        {% endif %}
                                         <dt class="col-6 text-body-tertiary fw-normal">Serial Number</dt>
                                         <dd class="col-6 fw-semibold text-body-emphasis mb-1">{{ serial_number }}</dd>
                                         <dt class="col-6 text-body-tertiary fw-normal">Run Timestamp</dt>
