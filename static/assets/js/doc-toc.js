@@ -16,6 +16,8 @@
   var links = sections.map(function (section) {
     var link = document.createElement('a');
     link.href = '#' + section.id;
+    // The heading of a part groups the steps listed after it
+    if ('tocPart' in section.dataset) link.className = 'doc-toc-part';
     if (section.dataset.tocNumber) {
       var number = document.createElement('span');
       number.className = 'doc-toc-number';

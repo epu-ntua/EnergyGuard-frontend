@@ -5,7 +5,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ImproperlyConfigured
 from django.core.mail import mail_admins
-from django.http import JsonResponse, StreamingHttpResponse
+from django.http import Http404, JsonResponse, StreamingHttpResponse
 from django.shortcuts import redirect, render
 from django.urls import NoReverseMatch, reverse
 from django.views.decorators.http import require_POST
@@ -29,15 +29,16 @@ ALLOWED_BADGES = {'available', 'request_access', 'coming_soon'}
 # two-column layout of 'modes' needs.
 ALLOWED_MODAL_SIZES = {'lg', 'xl'}
 
-# The example notebook of the Quick start tutorial (core/views/journeys.py), kept in object
-# storage so that a new version needs no deployment. It is served under its own name because
-# section 8 of the notebook looks for itself by that name when it packs the code analysis ZIP.
-STARTER_NOTEBOOK_BUCKET = 'notebooks'
-STARTER_NOTEBOOK_KEY = 'smart_building_forecasting.ipynb'
-STARTER_NOTEBOOK_FILENAME = 'smart_building_forecasting.ipynb'
-# "Load notebook" asks the data management server to copy the notebook into the user's
-# "notebooks" folder in JupyterHub. The server looks platform notebooks up by this name.
-STARTER_NOTEBOOK_PLATFORM_NAME = 'smart_building_forecasting.ipynb'
+# Example notebooks of the tutorials (core/views/journeys.py). A card with `notebook` names
+# one file, kept in this object storage bucket so that a new version needs no deployment, and
+# gets "Load notebook" and "Download notebook" (ai_model_notebook_load/_download).
+# One name serves three purposes, so keep them the same file name:
+# - the object key in the bucket;
+# - the file name of the download and of the copy in JupyterHub, which the code analysis
+#   section of each notebook looks for when it packs itself into the ZIP;
+# - the name under which the data management server looks the notebook up when it copies it
+#   into the user's "notebooks" folder.
+NOTEBOOK_BUCKET = 'notebooks'
 
 # What each model does, for the AI Models Inventory chart on the dashboard. One category per model.
 CATEGORY_LABELS = {
@@ -139,11 +140,39 @@ AI_MODELS = [
         'image': 'assets/img/ai-models/thumbs/smart-building-forecasting.webp',
         'modal': True,
         'modal_size': 'lg',
-        'load_url_name': 'starter_notebook_load',
-        'load_label': 'Load notebook',
-        'cta_url_name': 'starter_notebook_download',
-        'cta_label': 'Download notebook',
-        'cta_download': True,
+        'notebook': 'smart_building_forecasting.ipynb',
+    },
+    {
+        # Pending: the BER dataset is shared under an NDA that is not built yet. The notebook
+        # holds no BER data, so it is offered to everyone; it reads the dataset only once the
+        # user has loaded it into a project.
+        'slug': 'ber-startup',
+        'name': 'BER Start-up',
+        'description': 'Example notebook that predicts the start-up of BER\'s PEM electrolyzer.',
+        'category': 'forecasting',
+        'details': 'A ready-to-run Jupyter notebook for the BER dataset of the Datasets page, the measured '
+                   'history of BER\'s 14 kW PEM electrolyzer in Genova. It predicts how long the '
+                   'electrolyzer takes to reach full power after a start, and how much energy that uses, '
+                   'from the conditions at the start. It scores four models on BER\'s past start-ups (the '
+                   'mean, BER\'s own model, a general model pre-trained on simulated electrolyzers and the '
+                   'same model fine-tuned on BER data), logs each one in MLflow, writes the experiment file '
+                   'of a BER Experiment Request, compares the models with the measured run and prepares '
+                   'the robustness test and the code analysis of Trustworthiness Assessments.',
+        'details_heading': 'What this notebook does',
+        'getting_started': [
+            'In Datasets, load the BER dataset into your project. Access needs BER\'s approval of its '
+            'data licence (NDA).',
+            'Choose "Load notebook": JupyterHub opens on it, in your "notebooks" folder. To keep a '
+            'copy on your computer, choose "Download notebook" instead.',
+            'Follow the "Test a model on a real electrolyzer start-up" tutorial, which runs the notebook '
+            'step by step.',
+        ],
+        'color': 'warning',
+        'badge': 'available',
+        'image': 'assets/img/digital_twins/thumbs/BER.webp',
+        'modal': True,
+        'modal_size': 'lg',
+        'notebook': 'ber_startup_J2.ipynb',
     },
     {
         'slug': 'fair-dynamic-pricing',
@@ -237,7 +266,9 @@ def _validate_ai_models(models):
         # Having a cta_url_name/cta_url alone isn't enough: without 'modal' or 'detail_url_name'
         # the card renders as an inert div (see ai-models.html) - nothing ever surfaces the link.
         has_detail_link = bool(model.get('detail_url_name'))
-        has_modal_cta = bool(model.get('modal')) and bool(model.get('cta_url_name') or model.get('cta_url'))
+        has_modal_cta = bool(model.get('modal')) and bool(
+            model.get('cta_url_name') or model.get('cta_url') or model.get('notebook')
+        )
         if badge == 'available' and not (has_detail_link or has_modal_cta):
             raise ImproperlyConfigured(
                 f"AI_MODELS['{slug}'] has badge='available' but isn't actually reachable: "
@@ -255,6 +286,18 @@ def _validate_ai_models(models):
             raise ImproperlyConfigured(
                 f"AI_MODELS['{slug}'] sets load_url_name, which needs modal=True and a cta_url_name/cta_url"
             )
+
+        # The notebook buttons replace the footer's main action and the load button.
+        if model.get('notebook') and not model.get('modal'):
+            raise ImproperlyConfigured(f"AI_MODELS['{slug}'] sets notebook, which needs modal=True")
+        if model.get('notebook') and (model.get('cta_url_name') or model.get('cta_url') or model.get('load_url_name')):
+            raise ImproperlyConfigured(
+                f"AI_MODELS['{slug}'] sets notebook together with cta_url_name/cta_url/load_url_name; "
+                f"notebook brings its own Load and Download buttons"
+            )
+        notebook = model.get('notebook')
+        if notebook is not None and (not isinstance(notebook, str) or not notebook.endswith('.ipynb') or '/' in notebook):
+            raise ImproperlyConfigured(f"AI_MODELS['{slug}'] has an invalid notebook {notebook!r}: a .ipynb file name")
 
         modal_size = model.get('modal_size', 'xl')
         if modal_size not in ALLOWED_MODAL_SIZES:
@@ -275,6 +318,9 @@ def _validate_ai_models(models):
 
 
 _validate_ai_models(AI_MODELS)
+
+# Card slug -> notebook file name, for the notebook views.
+NOTEBOOKS = {model['slug']: model['notebook'] for model in AI_MODELS if model.get('notebook')}
 
 
 @login_required
@@ -302,6 +348,13 @@ def ai_models(request):
                     "AI model '%s' references an unknown URL name '%s'; hiding its load button",
                     model['slug'], load_url_name,
                 )
+
+        if model.get('notebook'):
+            model['load_url'] = reverse('ai_model_notebook_load', args=[model['slug']])
+            model['load_label'] = 'Load notebook'
+            model['cta_url'] = reverse('ai_model_notebook_download', args=[model['slug']])
+            model['cta_label'] = 'Download notebook'
+            model['cta_download'] = True
 
         detail_url_name = model.pop('detail_url_name', None)
         if detail_url_name:
@@ -350,17 +403,20 @@ def tirex_detail(request):
     })
 
 
+def _notebook_of(slug):
+    notebook = NOTEBOOKS.get(slug)
+    if notebook is None:
+        raise Http404
+    return notebook
+
+
 @login_required
-def download_starter_notebook(request):
+def download_ai_model_notebook(request, slug):
+    notebook = _notebook_of(slug)
     try:
-        body, content_length = open_object_stream(
-            bucket_name=STARTER_NOTEBOOK_BUCKET, object_key=STARTER_NOTEBOOK_KEY,
-        )
+        body, content_length = open_object_stream(bucket_name=NOTEBOOK_BUCKET, object_key=notebook)
     except MinioUploadError:
-        logger.exception(
-            "Could not read the starter notebook %s/%s from object storage",
-            STARTER_NOTEBOOK_BUCKET, STARTER_NOTEBOOK_KEY,
-        )
+        logger.exception("Could not read the notebook %s/%s from object storage", NOTEBOOK_BUCKET, notebook)
         # A page, not an error body: the link is followed as a normal navigation, so the user
         # lands back on AI Models with the message instead of on a bare error.
         messages.error(request, "The notebook could not be downloaded. Please try again later.")
@@ -373,14 +429,14 @@ def download_starter_notebook(request):
             body.close()
 
     response = StreamingHttpResponse(_stream(), content_type='application/x-ipynb+json')
-    response['Content-Disposition'] = f'attachment; filename="{STARTER_NOTEBOOK_FILENAME}"'
+    response['Content-Disposition'] = f'attachment; filename="{notebook}"'
     if content_length is not None:
         response['Content-Length'] = content_length
     return response
 
 
-def _starter_notebook_loaded(user):
-    """Ask the data management server for the starter notebook; True only on a clear success.
+def _notebook_loaded(user, notebook):
+    """Ask the data management server for `notebook`; True only on a clear success.
 
     The server answers 200 even when a notebook fails and lists it in "errors". It always
     sends "notebooks_provisioned", empty when the user already had the notebook (their copy
@@ -388,30 +444,31 @@ def _starter_notebook_loaded(user):
     """
     try:
         # JupyterHub identifies users by email (OAuth), as in datasets.views.run
-        result = provision_user_datasets(user.email, {}, notebooks=[STARTER_NOTEBOOK_PLATFORM_NAME])
+        result = provision_user_datasets(user.email, {}, notebooks=[notebook])
     except requests.RequestException:
         return False  # already logged by provision_user_datasets
     if result.get('errors') or 'notebooks_provisioned' not in result:
-        logger.error("Starter notebook provision for user %s failed: %s", user.pk, result)
+        logger.error("Provision of notebook %s for user %s failed: %s", notebook, user.pk, result)
         return False
     return True
 
 
 @login_required
-def load_starter_notebook(request):
-    """Copy the starter notebook into the user's JupyterHub "notebooks" folder and open it
+def load_ai_model_notebook(request, slug):
+    """Copy the card's notebook into the user's JupyterHub "notebooks" folder and open it
     there. A copy the user already has is kept, with their edits."""
     # Only the modal's form loads the notebook. A GET, such as the return from the login page
     # after the session expired, goes back to AI Models, where the user can choose Load again.
+    notebook = _notebook_of(slug)
     if request.method != 'POST':
         return redirect('ai_models')
 
-    if not _starter_notebook_loaded(request.user):
+    if not _notebook_loaded(request.user, notebook):
         messages.error(request, "The notebook could not be loaded into JupyterHub. Please try again later.")
         return redirect('ai_models')
 
     jupyterhub_url = settings.JUPYTERHUB_URL.rstrip('/')
-    return redirect(f"{jupyterhub_url}/user/{request.user.email}/lab/tree/notebooks/{STARTER_NOTEBOOK_FILENAME}")
+    return redirect(f"{jupyterhub_url}/user/{request.user.email}/lab/tree/notebooks/{notebook}")
 
 
 @login_required

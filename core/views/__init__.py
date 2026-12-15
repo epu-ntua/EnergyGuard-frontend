@@ -1,8 +1,8 @@
 from .ai_models import (
     ai_models,
     deeptsf_detail,
-    download_starter_notebook,
-    load_starter_notebook,
+    download_ai_model_notebook,
+    load_ai_model_notebook,
     request_ai_model_access,
     tirex_detail,
 )
@@ -21,8 +21,8 @@ from .wizard import BaseWizardView
 __all__ = [
     "ai_models",
     "deeptsf_detail",
-    "download_starter_notebook",
-    "load_starter_notebook",
+    "download_ai_model_notebook",
+    "load_ai_model_notebook",
     "request_ai_model_access",
     "tirex_detail",
     "BaseWizardView",

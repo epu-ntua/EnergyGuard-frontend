@@ -77,7 +77,15 @@
         <h6 class="text-uppercase text-body-tertiary fw-bolder fs-9 mb-1" style="letter-spacing:.04em;">Steps</h6>
         <ol class="list-unstyled mb-0">
           {% for step in steps %}
-          <li class="d-flex align-items-start gap-3 py-4{% if not forloop.last %} border-bottom{% endif %}" id="step-{{ forloop.counter }}" data-toc-label="{{ step.title }}" data-toc-number="{{ forloop.counter }}" data-journey-step>
+          {% if step.part %}
+          {# The heading of a part (journeys.py, `part`), above its first step; not numbered #}
+          <li class="d-flex align-items-baseline flex-wrap gap-2 {% if forloop.first %}pt-3{% else %}pt-5{% endif %} pb-2 border-bottom border-primary-subtle" id="{{ step.part.id }}" data-toc-label="{{ step.part.label }}: {{ step.part.title }}" data-toc-part data-journey-part>
+            <span class="badge badge-phoenix badge-phoenix-primary fs-10">{{ step.part.label }}</span>
+            <h3 class="fw-bolder text-body-emphasis mb-0 fs-8">{{ step.part.title }}</h3>
+            {% if step.part.duration %}<span class="text-body-tertiary fs-9">&middot; {{ step.part.duration }}</span>{% endif %}
+          </li>
+          {% endif %}
+          <li class="d-flex align-items-start gap-3 py-4{% if not forloop.last and not step.ends_part %} border-bottom{% endif %}" id="step-{{ forloop.counter }}" data-toc-label="{{ step.title }}" data-toc-number="{{ forloop.counter }}" data-journey-step>
             <span class="d-flex align-items-center justify-content-center flex-shrink-0 rounded-circle bg-primary-subtle text-primary fw-bold fs-9" style="width:30px;height:30px;" aria-hidden="true">{{ forloop.counter }}</span>
             <div class="flex-1 min-w-0">
               <h3 class="fw-bolder text-body-emphasis mb-2 fs-8-5">{{ step.title }}{% if step.optional %} <span class="badge badge-phoenix badge-phoenix-secondary fs-10 ms-1 align-middle">Optional</span>{% endif %}</h3>
@@ -95,6 +103,9 @@
                   {% if image.caption %}<figcaption class="text-body-tertiary fs-9 mt-1">{{ image.caption }}</figcaption>{% endif %}
                 </figure>
               {% endfor %}
+              {% if step.notebook %}
+                <p class="text-body-tertiary fs-9 mb-2 d-flex gap-2" data-journey-notebook><span class="fas fa-book-open fs-10 mt-1" aria-hidden="true"></span><span><span class="fw-bold text-body-emphasis">Notebook:</span> {{ step.notebook }}</span></p>
+              {% endif %}
               {% if step.result %}
                 <p class="text-body-tertiary fs-9 mb-2 d-flex gap-2"><span class="fs-8 lh-1" aria-hidden="true">&#8627;</span><span><span class="fw-bold text-body-emphasis">Result:</span> {{ step.result }}</span></p>
               {% endif %}

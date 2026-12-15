@@ -13,6 +13,7 @@ from django.core.exceptions import ImproperlyConfigured
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.text import slugify
 from django_q.models import Task
 import requests
 
@@ -63,9 +64,10 @@ class AIModelsViewTests(TestCase):
 
         # An "available" card without a cta already fails as unreachable; a coming-soon one
         # with a load button is what this check is for.
-        model = next(dict(m) for m in AI_MODELS if m.get("load_url_name"))
-        model.pop("cta_url_name")
-        model["badge"] = "coming_soon"
+        model = {
+            "slug": "loader", "name": "Loader", "category": "forecasting", "color": "info",
+            "badge": "coming_soon", "modal": True, "load_url_name": "ai_models",
+        }
         with self.assertRaisesMessage(ImproperlyConfigured, "load_url_name"):
             _validate_ai_models([model])
 
@@ -87,7 +89,7 @@ class StarterNotebookDownloadTests(TestCase):
         self.user = User.objects.create_user(
             email="user@example.com", password="testpass123", is_active=True
         )
-        self.url = reverse("starter_notebook_download")
+        self.url = reverse("ai_model_notebook_download", args=["smart-building-forecasting"])
 
     def test_requires_login(self):
         response = self.client.get(self.url)
@@ -141,7 +143,7 @@ class StarterNotebookLoadTests(TestCase):
         self.user = User.objects.create_user(
             email="user@example.com", password="testpass123", is_active=True
         )
-        self.url = reverse("starter_notebook_load")
+        self.url = reverse("ai_model_notebook_load", args=["smart-building-forecasting"])
 
     def _post(self, **provision):
         self.client.force_login(self.user)
@@ -204,6 +206,66 @@ class StarterNotebookLoadTests(TestCase):
         self.assertContains(response, f'<form method="post" action="{self.url}">')
         self.assertContains(response, "Load notebook")
         self.assertContains(response, "Download notebook")
+
+
+@override_settings(JUPYTERHUB_URL="https://hub.example.com/")
+class BerStartupNotebookTests(TestCase):
+    """The BER Start-up card serves its own notebook through the same views as the quick start."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            email="user@example.com", password="testpass123", is_active=True
+        )
+        self.client.force_login(self.user)
+
+    def test_downloads_its_own_notebook_under_its_name(self):
+        body = MagicMock()
+        body.iter_chunks.return_value = iter([b"{}"])
+        with patch("core.views.ai_models.open_object_stream", return_value=(body, 2)) as mock_open:
+            response = self.client.get(reverse("ai_model_notebook_download", args=["ber-startup"]))
+            b"".join(response.streaming_content)
+        mock_open.assert_called_once_with(bucket_name="notebooks", object_key="ber_startup_J2.ipynb")
+        self.assertEqual(response["Content-Disposition"], 'attachment; filename="ber_startup_J2.ipynb"')
+
+    def test_loads_its_own_notebook_and_opens_it(self):
+        with patch("core.views.ai_models.provision_user_datasets", return_value={
+            "notebooks_provisioned": ["ber_startup_J2.ipynb"], "errors": [],
+        }) as mock_provision:
+            response = self.client.post(reverse("ai_model_notebook_load", args=["ber-startup"]))
+        mock_provision.assert_called_once_with("user@example.com", {}, notebooks=["ber_startup_J2.ipynb"])
+        self.assertRedirects(
+            response,
+            "https://hub.example.com/user/user@example.com/lab/tree/notebooks/ber_startup_J2.ipynb",
+            fetch_redirect_response=False,
+        )
+
+    def test_card_shows_load_and_download_for_its_notebook(self):
+        response = self.client.get(reverse("ai_models"))
+        self.assertContains(response, "BER Start-up")
+        self.assertContains(
+            response, f'<form method="post" action="{reverse("ai_model_notebook_load", args=["ber-startup"])}">'
+        )
+        self.assertContains(response, f'href="{reverse("ai_model_notebook_download", args=["ber-startup"])}"')
+
+    def test_a_card_without_a_notebook_has_no_notebook_views(self):
+        """Only cards that name a notebook can be loaded or downloaded: no other file of the bucket."""
+        with patch("core.views.ai_models.open_object_stream") as mock_open, \
+                patch("core.views.ai_models.provision_user_datasets") as mock_provision:
+            for slug in ("deeptsf", "no-such-card"):
+                self.assertEqual(
+                    self.client.get(reverse("ai_model_notebook_download", args=[slug])).status_code, 404
+                )
+                self.assertEqual(
+                    self.client.post(reverse("ai_model_notebook_load", args=[slug])).status_code, 404
+                )
+        mock_open.assert_not_called()
+        mock_provision.assert_not_called()
+
+    def test_a_notebook_card_must_open_a_modal(self):
+        from core.views.ai_models import _validate_ai_models
+        card = dict(next(model for model in AI_MODELS if model["slug"] == "ber-startup"), modal=False)
+        with self.assertRaises(ImproperlyConfigured):
+            _validate_ai_models([card])
 
 
 class DashboardAIModelsChartTests(TestCase):
@@ -435,6 +497,19 @@ class JourneysViewTests(TestCase):
             "unknown template": dict(
                 {k: v for k, v in guide.items() if k != "steps"}, template="core/guides/no-such-guide.html"
             ),
+            "notebook not a string": dict(guide, steps=[dict(guide["steps"][0], notebook=["section 1"])]),
+            "part not a dict": dict(guide, steps=[dict(guide["steps"][0], part="Part A")]),
+            "part without a title": dict(guide, steps=[dict(guide["steps"][0], part={"label": "Part A"})]),
+            "unknown part field": dict(
+                guide, steps=[dict(guide["steps"][0], part={"label": "Part A", "title": "x", "time": "1 h"})]
+            ),
+            "two parts with one label": dict(guide, steps=[
+                dict(guide["steps"][0], part={"label": "Part A", "title": "x"}),
+                dict(guide["steps"][1], part={"label": "Part A", "title": "y"}),
+            ]),
+            "first step outside the parts": dict(guide, steps=[
+                guide["steps"][0], dict(guide["steps"][1], part={"label": "Part A", "title": "x"}),
+            ]),
         }
         quick_start = JOURNEYS_BY_SLUG[QUICK_START_SLUG]
         for name, broken in cases.items():
@@ -442,6 +517,41 @@ class JourneysViewTests(TestCase):
                 with self.assertRaises(ImproperlyConfigured):
                     _validate_journeys([quick_start, broken])
         _validate_journeys(JOURNEYS)  # the real list passes
+
+    def test_journey_in_parts_shows_each_part_above_its_first_step(self):
+        self.client.force_login(self.user)
+        journey = JOURNEYS_BY_SLUG["ber-startup"]
+        html = self.client.get(journey_url(journey)).content.decode()
+        starts = [number for number, step in enumerate(journey["steps"], start=1) if step.get("part")]
+        self.assertEqual(html.count("data-journey-part"), len(starts))
+        for number in starts:
+            part = journey["steps"][number - 1]["part"]
+            with self.subTest(part=part["label"]):
+                heading = html.index(f'id="part-{slugify(part["label"])}"')
+                step = html.index(f'id="step-{number}"')
+                self.assertLess(heading, step)
+                self.assertIn(f'{part["title"]}</h3>', html[heading:step])
+                self.assertIn(part["duration"], html[heading:step])
+                if number > 1:
+                    # The step before a part has no border of its own above the part's heading
+                    step_item = html.rindex("<li", 0, step)
+                    heading_item = html.rindex("<li", 0, step_item)
+                    previous = html.rindex("<li", 0, heading_item)
+                    self.assertIn("data-journey-step", html[previous:html.index(">", previous)])
+                    self.assertNotIn("border-bottom", html[previous:html.index(">", previous)])
+        # The steps keep one numbering across the parts
+        self.assertEqual(html.count("data-journey-step"), len(journey["steps"]))
+
+    def test_steps_name_their_notebook_section_only_when_they_have_one(self):
+        self.client.force_login(self.user)
+        for journey in JOURNEYS:
+            with self.subTest(journey=journey["slug"]):
+                html = self.client.get(journey_url(journey)).content.decode()
+                with_notebook = [step for step in journey.get("steps", []) if step.get("notebook")]
+                self.assertEqual(html.count("data-journey-notebook"), len(with_notebook))
+                for step in with_notebook:
+                    self.assertIn(step["notebook"], html)
+        self.assertTrue(any(step.get("notebook") for step in JOURNEYS_BY_SLUG["ber-startup"]["steps"]))
 
     def test_journey_with_its_own_template_keeps_the_journey_page_around_it(self):
         self.client.force_login(self.user)
@@ -467,7 +577,13 @@ class JourneysViewTests(TestCase):
                 ids = re.findall(r'id="([^"]+)"[^>]*data-toc-label="[^"]+"', html)
                 self.assertEqual(len(ids), len(set(ids)), "pane entries need unique ids")
                 if journey.get("steps"):
-                    self.assertEqual(ids[: len(journey["steps"])], [f"step-{n}" for n in range(1, len(journey["steps"]) + 1)])
+                    # The steps in order, each part's heading just before its first step
+                    expected = []
+                    for number, step in enumerate(journey["steps"], start=1):
+                        if step.get("part"):
+                            expected.append(f"part-{slugify(step['part']['label'])}")
+                        expected.append(f"step-{number}")
+                    self.assertEqual(ids[: len(expected)], expected)
         robustness = self.client.get(journey_url(JOURNEYS_BY_SLUG["robustness-guide"])).content.decode()
         self.assertEqual(
             re.findall(r'id="([^"]+)" data-toc-number', robustness),

@@ -19,8 +19,14 @@ Each step has a title, a short `body` (one paragraph per item), `optional` when 
 journey works without it, an optional `link` to
 the page where the step is done (`url_name` and optional `kwargs`, reversed when the
 page is shown), an optional `code` sample, optional `images` (screenshots: `src` under
-static/, `alt` and a short `caption`), and an optional `result` saying what the user
+static/, `alt` and a short `caption`), an optional `notebook` naming the section of the
+journey's notebook that goes with the step, and an optional `result` saying what the user
 sees afterwards.
+
+A journey done in parts, such as one that waits days for an experiment in between, gives
+the first step of each part a `part`: its `label` ("Part A"), `title` and an optional
+`duration`. A heading for the part is shown above that step, and the steps keep one
+numbering across the parts.
 
 A body paragraph can link inline: `[text](journey:<slug>)` links to another journey,
 `[text](<url_name>)` to a page of the platform, and `**text**` is shown in bold. The rest
@@ -41,8 +47,8 @@ template with its own content. Its card says no number of steps.
 
 "On this page" (core/partials/doc-toc.html, static/assets/js/doc-toc.js) lists every
 element of a journey page with an id and a data-toc-label, and shows on xl screens when
-the page is longer than two screens. journey-detail.html labels the steps, "More you can
-do" and "Good to know". A journey with its own template labels its own sections, or it
+the page is longer than two screens. journey-detail.html labels the parts, the steps,
+"More you can do" and "Good to know". A journey with its own template labels its own sections, or it
 has no pane. Its journey_column and journey_toc blocks are set together, so that the
 two columns add up to 12 (core/guides/robustness.html: col-xl-9 and col-xl-3).
 
@@ -63,12 +69,13 @@ from django.template.loader import get_template
 from django.urls import NoReverseMatch, reverse
 from django.utils.html import escape, format_html
 from django.utils.safestring import mark_safe
+from django.utils.text import slugify
 
 logger = logging.getLogger(__name__)
 
 JOURNEYS = [
     # The quick start follows the example notebook smart_building_forecasting.ipynb, which users
-    # download from the AI Models page (core/views/ai_models.py, STARTER_NOTEBOOK_KEY), and the
+    # download from the AI Models page (core/views/ai_models.py, the card's notebook), and the
     # "SMART Building Energy Demand (Tutorial)" dataset. Its section numbers, settings, run
     # names and file names are the notebook's: keep this text in step with each new version.
     {
@@ -156,7 +163,7 @@ JOURNEYS = [
                     'To know how good a model is, you need other models to compare it with, so the example '
                     'notebook trains three and logs each one.',
                     # "Load notebook" provisions it with force_notebook_refresh false: a copy the user
-                    # already has is kept (core/views/ai_models.py, load_starter_notebook).
+                    # already has is kept (core/views/ai_models.py, load_ai_model_notebook).
                     'In Assets, open [AI Models & Services](ai_models), open the "Smart Building Forecasting" card and choose '
                     '"Load notebook". The example notebook of the tutorial dataset, '
                     'smart_building_forecasting.ipynb, is copied into your "notebooks" folder and '
@@ -363,6 +370,255 @@ JOURNEYS = [
             '[Your own Python environments and kernels](journey:custom-kernels) to create your own Python '
             'environment and use it as a kernel.',
             'In the feedback questionnaire, select N/A for any check you did not run.',
+        ],
+    },
+    # The BER start-up journey follows the example notebook ber_startup_J2.ipynb. Its section
+    # numbers, run names (experiment_result) and file names (experiment.json, config.yaml,
+    # code_analysis_upload.zip) are the notebook's: keep this text in step with each new version.
+    # Steps 7 and 8 follow the BER request flow of digitaltwins/ber: the requester is notified
+    # (email and bell) when BER marks the request completed or rejected (tasks.py,
+    # notify_ber_request_decision), and "Save and Open in JupyterHub" copies the result file to
+    # datasets/ber-hydrogen-request-<id>/ (exports.py).
+    {
+        'slug': 'ber-startup',
+        'group': 'journeys',
+        'title': 'Test a model on a real electrolyzer start-up',
+        'summary': 'Score models on the measured history of BER\'s PEM electrolyzer, then have BER run a real '
+                   'start-up of your choice and see which model holds up on data it has never seen. Finish '
+                   'by checking the model you trust for robustness, code quality and AI Act obligations.',
+        'scenario': (
+            'Sam is new to EnergyGuard and wants to see how a model is tested against a real asset, not only '
+            'on past data. Sam can bring a model of Sam\'s own or, without one, start from the example '
+            'notebook that comes with this journey.'
+        ),
+        'intro': [
+            '**The asset.** BER\'s PEM Electrolyzer Testing Facility in Genova runs a 14 kW MOSE PEM '
+            'electrolyzer and offers two things. The BER dataset holds its measured history. Through '
+            '[Experiment Request](ber-hydrogen-dt) you can also have BER run an experiment on the real '
+            'electrolyzer: you set the control mode (current or power), the dryer regeneration mode and a '
+            'setpoint schedule of up to 8 hours, and you get back the system state (dryer columns, stack '
+            'voltage and current), the hydrogen production and the power consumption. A model that predicts '
+            'any of these from the operating conditions can be scored on the history and then checked on a '
+            'run designed to test it. If you have such a model, bring it and follow the same steps with it.',
+            '**The example.** A PEM electrolyzer does not reach full power as soon as it starts: the '
+            'controller holds the current back until the feed water warms up. Knowing how long that takes, '
+            'and how much energy it uses, matters to anyone scheduling the electrolyzer. You will predict it '
+            'from three conditions at the start (water temperature, process box temperature, current '
+            'setpoint), compare models on BER\'s past start-ups, and then ask BER to run a real start-up you '
+            'choose, to see which model you can trust on data it has never seen. Finally you check the model '
+            'you trust for robustness, code quality and AI Act obligations.',
+            'Each step says what to do on the platform and why, and names the notebook section that goes '
+            'with it. Everything about settings and code, with examples, is in that notebook section. The '
+            'notebook stops when it needs something from the platform and names the step to do.',
+            'New to the platform? [Platform at a glance](journey:platform-at-a-glance) describes each '
+            'part of it on one page.',
+            # Pending: the NDA flow (sign, owner approval, email to BER) is not built yet; see step 2.
+            '**Before you start:** the BER dataset is shared under BER\'s data licence (NDA). Until BER '
+            'approves you, its buttons stay grey: see step 2.',
+        ],
+        'icon': 'fa-industry',
+        'audience': 'AI developers testing a model against measured data from a real asset',
+        'duration': 'About 1.5 hours, in two sessions a few days apart (BER runs your experiment in between)',
+        'tools': 'Projects, Datasets, AI Models & Services, DTs & Facilities, JupyterHub, MLflow, '
+                 'Trustworthiness Assessments',
+        'steps': [
+            {
+                'part': {'label': 'Part A', 'title': 'Benchmark on BER data', 'duration': 'about 50 minutes'},
+                'title': 'Create a project and an experiment',
+                'body': [
+                    'Everything you do in this journey (data, model runs, assessments) is collected in one '
+                    'project, and the notebook logs its runs to an experiment in it.',
+                    'In Projects, choose "Add new project", choose the project type AI Model and add a '
+                    'one-line description, for example "BER start-up: general model vs BER baseline". On the '
+                    'confirmation page, choose "Open project", then choose "New experiment" in the '
+                    'project\'s Experiments table. Give the experiment a name that includes your own, because '
+                    'names are shared across the platform, for example "sam-ber-startup".',
+                    '**Create experiments here, from the dashboard.** They cannot be created from the MLflow '
+                    'interface or from code in JupyterHub.',
+                ],
+                'link': {'label': 'Add new project', 'url_name': 'project_creation'},
+                'notebook': 'section 1, Settings.',
+                'result': 'Your project page, with the experiment in its Experiments table.',
+            },
+            {
+                'title': 'Look at the data and load it',
+                'body': [
+                    'Before modelling the start-ups, see what BER actually measures.',
+                    # Pending: the exact name of the BER dataset in Datasets.
+                    # Pending: the NDA flow below is not built yet (grey buttons, "Sign NDA", waiting
+                    # for approval, email to BER with the user's details and the signed NDA, approval
+                    # by BER on the platform).
+                    'In Assets, open Datasets and choose the BER dataset. The first time, its buttons are '
+                    'grey: sign the NDA there, and the page shows "Waiting for approval from the owner" '
+                    'while BER checks your request. **Expect a few hours.**',
+                    'Once BER approves, check the preview and metadata '
+                    '(tags, units, period). Then choose "Load in Project", select your project and press '
+                    'Load, so that the file is available in your notebook. JupyterHub opens in a new tab, '
+                    'with the data in your read-only "datasets" folder.',
+                ],
+                'link': {'label': 'Browse datasets', 'url_name': 'datasets_list'},
+                'notebook': 'section 1, Settings.',
+                'result': 'The dataset is listed under "Datasets used" on your project page.',
+            },
+            {
+                'title': 'Run part A of the notebook',
+                'body': [
+                    'To know how good a model is before the real test, score it on BER\'s own history first.',
+                    # The "BER Start-up" card of AI Models (core/views/ai_models.py) loads
+                    # ber_startup_J2.ipynb from the "notebooks" bucket. Pending: upload it there.
+                    'In Assets, open [AI Models & Services](ai_models), open the "BER Start-up" card and '
+                    'choose "Load notebook". The notebook, ber_startup_J2.ipynb, is copied into your '
+                    '"notebooks" folder and JupyterHub opens on it. If you took part in an earlier round of '
+                    'testing, rename your old ber_startup_J2.ipynb first: "Load notebook" keeps a copy you '
+                    'already have, so it would not bring you the new version.',
+                    'Run the notebook from the top. It builds a table of BER\'s past start-ups and scores four '
+                    'models on the most recent ones: the mean (reference), BER\'s own model, a general model '
+                    'pre-trained on simulated electrolyzers, and the same general model fine-tuned on BER '
+                    'data. You can add your own model. The notebook stops at section 6.',
+                    'A glance at Performance Metrics on your project page confirms that the runs reached your '
+                    'project.',
+                ],
+                'link': {'label': 'AI Models & Services', 'url_name': 'ai_models'},
+                'notebook': 'sections 1 to 5 (your own model: 4c).',
+                'result': 'The start-ups table and each model\'s errors, all logged to MLflow.',
+            },
+            {
+                'title': 'Compare the models in MLflow',
+                'body': [
+                    'Your choice of model should rest on a record you can come back to in part B.',
+                    'On the project page, choose "Open in MLflow". The first time, MLflow asks you to log in '
+                    'again: choose "Login with Keycloak", then click your experiment\'s name again. Tick the '
+                    'runs of your experiment and choose "Compare": the errors side by side, with each '
+                    'model\'s parameters.',
+                ],
+                'result': 'The models\' errors side by side.',
+            },
+            {
+                'title': 'Register the model you trust',
+                'body': [
+                    'The trustworthiness checks in part B refer to one fixed version of the model you stand '
+                    'behind.',
+                    'In MLflow, open that model\'s run and add a one-line description. Then, under "Logged '
+                    'models", click the model: all of them are called "model", and the "Source run" column '
+                    'shows which run each one comes from. Choose "Register model", then "Create new model", '
+                    'with a '
+                    'name that includes your own. [Register your model in MLflow](journey:register-model) '
+                    'shows each step with screenshots.',
+                    'The robustness test in step 9 needs one of the general models (zero-shot or '
+                    'fine-tuned).',
+                ],
+                'notebook': 'section 1, Settings.',
+                'result': 'Your model in the MLflow model registry.',
+            },
+            {
+                'title': 'Choose your start-up',
+                'body': [
+                    'The setpoint is the one start condition you control, and a real run teaches you most '
+                    'where the models disagree or where BER\'s history has no data.',
+                    'In Assets, open DTs & Facilities, then PEM Electrolyzer Testing Facility and Experiment '
+                    'Request, and read what an experiment can contain and its limits. Then choose the '
+                    'setpoint in the notebook. The notebook freezes the models before the run, so that the '
+                    'comparison in part B is fair, and writes experiment.json.',
+                ],
+                'link': {'label': 'Experiment Request', 'url_name': 'ber-hydrogen-dt'},
+                'notebook': 'section 6.',
+                'result': 'Each model\'s prediction at your setpoint, and experiment.json next to the notebook.',
+            },
+            {
+                'title': 'Request the experiment',
+                'body': [
+                    'Now BER runs your start-up on the real electrolyzer: the test that none of the models '
+                    'has seen.',
+                    'In the file browser of JupyterHub, right-click experiment.json and choose "Download". On '
+                    'the same Experiment Request page, upload it and choose "Submit Experiment Request". The '
+                    'request opens with the status Pending, and "View requests" lists it with your other '
+                    'requests. While it is pending, you can still cancel it.',
+                    '**Expect a few days.** BER runs requests by hand, usually as the first start of a day. '
+                    'When the run is done, BER attaches its measured data to your request and marks it '
+                    'Completed, and you receive an email and a notification in the bell at the top of the '
+                    'page. If BER cannot run it, the request is marked Rejected, with the reason.',
+                ],
+                'link': {'label': 'Experiment Request', 'url_name': 'ber-hydrogen-dt'},
+                'result': 'Your request listed under "View requests", with the status Pending.',
+            },
+            {
+                'part': {
+                    'label': 'Part B', 'title': 'Compare with the measured start-up', 'duration': 'about 40 minutes',
+                },
+                'title': 'Compare your models with the measured start-up',
+                'body': [
+                    'This is where you find out which model you can trust on a start-up it has never seen.',
+                    'When the notification arrives, open your request from it or from "View requests". Its '
+                    'page shows the measured run in charts. Choose "Save and Open in JupyterHub": the result '
+                    'file (.lp) is copied into your "datasets" folder, in a folder named '
+                    'ber-hydrogen-request-<number>, and JupyterHub opens.',
+                    'In the file browser of JupyterHub, right-click the .lp file, choose "Copy Path" and '
+                    'paste it into RUN_FILE in section 1 of the notebook. Then run part B of the notebook. '
+                    'It finds your start-up in the file by itself.',
+                ],
+                'link': {'label': 'View requests', 'url_name': 'ber-hydrogen-runs'},
+                'notebook': 'section 7.',
+                'result': 'The measured start-up and each model\'s error, logged to MLflow as experiment_result.',
+            },
+            {
+                'title': 'Test your registered model for robustness',
+                'body': [
+                    'Sensor readings are noisy, so a model you trust should not change its prediction much '
+                    'when the inputs move a little.',
+                    'Run section 8 of the notebook and download config.yaml the same way as experiment.json. '
+                    'Then, in Trustworthiness Assessments, choose "Start Assessment" on the "Adversarial '
+                    'Robustness" card, select your project and upload config.yaml. The '
+                    '[Robustness Assessment Tool](journey:robustness-guide) guide explains the configuration '
+                    'and the report.',
+                ],
+                'link': {'label': 'Trustworthiness Assessments', 'url_name': 'trustworthiness:trustworthiness'},
+                'notebook': 'section 8.',
+                'result': 'A robustness report: the error on clean and on attacked inputs, per attack.',
+            },
+            {
+                'title': 'Analyse the code',
+                'body': [
+                    'The code that produced your model is part of what you stand behind.',
+                    'Run section 9 of the notebook and download code_analysis_upload.zip. Then, in '
+                    'Trustworthiness Assessments, choose "Start Assessment" on the "Code Analysis" card and '
+                    'select your project. Choose "Upload ZIP File", add a short note and press "Upload and '
+                    'Continue".',
+                ],
+                'link': {'label': 'Trustworthiness Assessments', 'url_name': 'trustworthiness:trustworthiness'},
+                'notebook': 'section 9.',
+                'result': 'A code analysis report, with its findings by severity and mapped to CWE.',
+            },
+            {
+                'title': 'Review and assess compliance',
+                'body': [
+                    'Put the evidence on your model in one place and see what the AI Act asks of it.',
+                    'Start with Performance Metrics on your project page, the overview of everything your '
+                    'project has logged. Then open the "Results" tab of Trustworthiness Assessments and your '
+                    'two reports. Finally, choose "Start Assessment" on the "AI Act Questionnaire" card and '
+                    'answer it for your model.',
+                    'Your answers are kept in your browser session: finish the questionnaire before you log '
+                    'out.',
+                ],
+                'link': {'label': 'Trustworthiness Assessments', 'url_name': 'trustworthiness:trustworthiness'},
+                'result': 'Your assessments listed together, and your model\'s AI Act role, risk category and '
+                          'the obligations that apply.',
+            },
+        ],
+        'extras': [
+            {
+                'title': 'Request another start-up',
+                'body': [
+                    'Request a start-up at a different setpoint, preferably a cold morning start at a high '
+                    'setpoint, from section 6 of the notebook.',
+                ],
+            },
+            {
+                'title': 'Test other models and data',
+                'body': [
+                    'Browse [AI Models & Services](ai_models) and [Datasets](datasets_list) for other models '
+                    'and datasets you could test the same way.',
+                ],
+            },
         ],
     },
     {
@@ -1052,7 +1308,8 @@ JOURNEY_FIELDS = {
     'slug', 'group', 'title', 'summary', 'scenario', 'icon', 'audience', 'duration', 'tools',
     'steps', 'intro', 'limitations', 'reference', 'extras', 'notes', 'template',
 }
-STEP_FIELDS = {'title', 'body', 'optional', 'link', 'code', 'images', 'result'}
+STEP_FIELDS = {'title', 'body', 'optional', 'link', 'code', 'images', 'notebook', 'result', 'part'}
+PART_FIELDS = {'label', 'title', 'duration'}
 EXTRA_FIELDS = {'title', 'body', 'code'}
 # The fields that hold a list of paragraphs, rendered with their inline links
 PARAGRAPH_FIELDS = ('intro', 'limitations', 'notes')
@@ -1102,9 +1359,27 @@ def _validate_journeys(journeys):
                 raise ImproperlyConfigured(f"{where} has an unknown template: {journey['template']!r}")
         elif not journey.get('steps'):
             raise ImproperlyConfigured(f"{where} has no steps")
+        part_labels = set()
         for step in journey.get('steps', []):
-            _check_fields(f"{where} step {step.get('title')!r}", step, STEP_FIELDS)
-            _check_paragraphs(f"{where} step {step.get('title')!r} body", step.get('body', []))
+            step_where = f"{where} step {step.get('title')!r}"
+            _check_fields(step_where, step, STEP_FIELDS)
+            _check_paragraphs(f"{step_where} body", step.get('body', []))
+            if not isinstance(step.get('notebook', ''), str):
+                raise ImproperlyConfigured(f"{step_where}['notebook'] must be a string")
+            if 'part' in step:
+                part = step['part']
+                if not isinstance(part, dict):
+                    raise ImproperlyConfigured(f"{step_where}['part'] must be a dict")
+                _check_fields(f"{step_where} part", part, PART_FIELDS)
+                if not part.get('label') or not part.get('title'):
+                    raise ImproperlyConfigured(f"{step_where}['part'] needs a label and a title")
+                # The label gives the heading its id, for "On this page"
+                if part['label'] in part_labels:
+                    raise ImproperlyConfigured(f"{where} has two parts labelled {part['label']!r}")
+                part_labels.add(part['label'])
+        # A journey in parts starts with one, so that no step is left outside a part
+        if part_labels and 'part' not in journey['steps'][0]:
+            raise ImproperlyConfigured(f"{where} has parts but its first step starts none")
         if not isinstance(journey.get('extras', []), list):
             raise ImproperlyConfigured(f"{where}['extras'] must be a list")
         for extra in journey.get('extras', []):
@@ -1179,11 +1454,16 @@ def _render_paragraph(text):
 
 def _with_links(steps):
     """Steps with their link URLs resolved and their paragraphs rendered. A link whose
-    URL name does not resolve is left out (and logged) rather than breaking the page."""
+    URL name does not resolve is left out (and logged) rather than breaking the page.
+    A part gets the id of its heading, and the step before a part `ends_part`, so that
+    its bottom border does not double the line under the part's heading."""
     resolved = []
-    for step in steps:
+    for position, step in enumerate(steps):
         step = dict(step)
         step['body'] = [_render_paragraph(paragraph) for paragraph in step.get('body', [])]
+        if step.get('part'):
+            step['part'] = {**step['part'], 'id': f"part-{slugify(step['part']['label'])}"}
+        step['ends_part'] = position + 1 < len(steps) and 'part' in steps[position + 1]
         link = step.get('link')
         if link:
             try:
