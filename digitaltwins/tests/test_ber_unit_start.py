@@ -9,7 +9,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils.module_loading import import_string
 
-from digitaltwins.ber.services.validation import SETPOINT_RANGES, validate_ber_submission
+from digitaltwins.ber.services.validation import SETPOINT_RANGES, UNIT_PARTS, validate_ber_submission
 from digitaltwins.models import BerExperimentRequest
 
 from .ber_factories import VALID_EXPERIMENT, VALID_SUBMISSION, make_request, make_user
@@ -37,6 +37,18 @@ class SetpointRangeTests(TestCase):
     def test_power_ranges_are_the_ones_ber_gave(self):
         self.assertEqual(SETPOINT_RANGES[Unit.BER_14KW]['watt'], (2000, 16000))
         self.assertEqual(SETPOINT_RANGES[Unit.CEDER_7KW]['watt'], (2000, 9000))
+
+    def test_current_ranges_are_the_ones_ber_gave(self):
+        self.assertEqual(SETPOINT_RANGES[Unit.BER_14KW]['amp'], (7.5, 145))
+        self.assertEqual(SETPOINT_RANGES[Unit.CEDER_7KW]['amp'], (7.5, 145))
+
+    def test_every_unit_has_ranges_for_every_mode_and_a_name_for_the_form(self):
+        # A unit added to the model without them would break the request form and the docs
+        self.assertEqual(set(SETPOINT_RANGES), set(Unit))
+        self.assertEqual(set(UNIT_PARTS), set(Unit))
+        for unit, ranges in SETPOINT_RANGES.items():
+            with self.subTest(unit=unit):
+                self.assertEqual(set(ranges), {'amp', 'watt'})
 
     def test_each_unit_accepts_its_own_bounds(self):
         for unit, (lo, hi) in ((Unit.BER_14KW, (2000, 16000)), (Unit.CEDER_7KW, (2000, 9000))):

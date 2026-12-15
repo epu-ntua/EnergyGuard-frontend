@@ -5,13 +5,15 @@ from .models import BerExperimentRequest, RdnSimulationJob
 
 @admin.register(BerExperimentRequest)
 class BerExperimentRequestAdmin(admin.ModelAdmin):
-    list_display = ('pk', 'user', 'status', 'created_at', 'archived_at')
-    list_filter = ('status', ('archived_at', admin.EmptyFieldListFilter))
+    list_display = ('pk', 'user', 'unit', 'start', 'status', 'created_at', 'archived_at')
+    list_filter = ('status', 'unit', 'start', ('archived_at', admin.EmptyFieldListFilter))
     list_select_related = ('user',)
     # Status changes go through the BER management page, which enforces the allowed
     # transitions and notifies the requester - editing it here would bypass both.
+    # unit and start are read-only too: experiment_json was validated against the
+    # setpoint range of the unit chosen on the form.
     readonly_fields = (
-        'user', 'experiment_json', 'status', 'result_key',
+        'user', 'experiment_json', 'unit', 'start', 'status', 'result_key',
         'cancelled_at', 'archived_at', 'archived_by', 'hidden_by_user_at', 'created_at', 'updated_at',
     )
 

@@ -7,12 +7,18 @@ Start = BerExperimentRequest.Start
 
 _BER_CONTROL_MODES = {'amp', 'watt'}
 _BER_REGEN_MODES = {'instant', 'next'}
-# The setpoint range of each unit and control mode, as BER gave them (2026-12-11).
-# The amp (current mode) range of the 7 kW unit is not confirmed yet: it keeps the 14 kW one.
-# The request form and the documentation page show these ranges (setpoint_ranges below).
+# The setpoint range of each unit and control mode, as BER gave them (2026-12-11; the
+# 7 kW unit's amp range confirmed 2026-12-15). Every Unit needs an entry here and in
+# UNIT_PARTS (a test checks it). The request form and the documentation page show these
+# ranges (setpoint_ranges below).
 SETPOINT_RANGES = {
     Unit.BER_14KW: {'amp': (7.5, 145), 'watt': (2000, 16000)},
     Unit.CEDER_7KW: {'amp': (7.5, 145), 'watt': (2000, 9000)},
+}
+# How the form's unit control names each unit: site, then rating in a lighter weight.
+UNIT_PARTS = {
+    Unit.BER_14KW: ('BER', '14 kW'),
+    Unit.CEDER_7KW: ('CEDER', '7 kW'),
 }
 _BER_MAX_DURATION_SECONDS = 28_800  # 8 hours
 
@@ -29,12 +35,12 @@ def _shown(value):
 
 def setpoint_ranges():
     """The ranges of every unit for the pages: [{value, label, site, rating, amp, watt}],
-    with site and rating from the label ("BER", "14 kW") and amp and watt as "lo–hi"."""
+    with site and rating from UNIT_PARTS ("BER", "14 kW") and amp and watt as "lo–hi"."""
     return [
         {
             'value': unit.value,
             'label': unit.label,
-            **dict(zip(('site', 'rating'), unit.label.split(' ', 1))),
+            **dict(zip(('site', 'rating'), UNIT_PARTS[unit])),
             **{mode: f'{_shown(lo)}–{_shown(hi)}' for mode, (lo, hi) in SETPOINT_RANGES[unit].items()},
         }
         for unit in Unit
