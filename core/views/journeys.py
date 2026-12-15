@@ -463,7 +463,10 @@ JOURNEYS = [
                     # ber_startup_J2.ipynb from the "notebooks" bucket. Pending: upload it there.
                     'In Assets, open [AI Models & Services](ai_models), open the "BER Start-up" card and '
                     'choose "Load notebook". The notebook, ber_startup_J2.ipynb, is copied into your '
-                    '"notebooks" folder and JupyterHub opens on it. Run it from the top. It builds a table of BER\'s past start-ups and scores four '
+                    '"notebooks" folder and JupyterHub opens on it. If you took part in an earlier round of '
+                    'testing, rename your old ber_startup_J2.ipynb first: "Load notebook" keeps a copy you '
+                    'already have, so it would not bring you the new version.',
+                    'Run the notebook from the top. It builds a table of BER\'s past start-ups and scores four '
                     'models on the most recent ones: the mean (reference), BER\'s own model, a general model '
                     'pre-trained on simulated electrolyzers, and the same general model fine-tuned on BER '
                     'data. You can add your own model. The notebook stops at section 6.',
@@ -544,8 +547,9 @@ JOURNEYS = [
                     'page shows the measured run in charts. Choose "Save and Open in JupyterHub": the result '
                     'file (.lp) is copied into your "datasets" folder, in a folder named '
                     'ber-hydrogen-request-<number>, and JupyterHub opens.',
-                    # Pending: how section 7 of the notebook is pointed to the .lp file.
-                    'Then run part B of the notebook on that file.',
+                    'In the file browser of JupyterHub, right-click the .lp file, choose "Copy Path" and '
+                    'paste it into RUN_FILE in section 1 of the notebook. Then run part B of the notebook. '
+                    'It finds your start-up in the file by itself.',
                 ],
                 'link': {'label': 'View requests', 'url_name': 'ber-hydrogen-runs'},
                 'notebook': 'section 7.',
