@@ -12,6 +12,13 @@ VALID_EXPERIMENT = [
     {'time': 60, 'command': 'change_setpoint', 'value': '20'},
 ]
 
+# What the request form posts: the unit and start chosen on it, and the uploaded file.
+VALID_SUBMISSION = {
+    'unit': BerExperimentRequest.Unit.BER_14KW,
+    'start': BerExperimentRequest.Start.COLD,
+    'experiment': VALID_EXPERIMENT,
+}
+
 
 def make_user(email, *, ber_staff=False):
     user = User.objects.create_user(email=email, password='pw')

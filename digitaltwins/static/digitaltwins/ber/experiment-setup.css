@@ -1,0 +1,40 @@
+/* "Experiment setup" on the BER Experiment Request page (ber/workspace.html): the
+   electrolyzer unit and start condition, each a segmented control.
+
+   A segmented control is a group of native radio inputs, visually hidden, each followed
+   by its label as the visible option. The inputs keep the state, the keyboard (arrow keys
+   move the selection, Tab stops on the checked option) and the radio semantics; the
+   container is the radiogroup. Theme tokens only, so dark mode follows. */
+
+.ber-setup-grid { display: grid; grid-template-columns: 1fr; gap: 2rem; margin-top: 1rem; }
+@media (min-width: 768px) { .ber-setup-grid { grid-template-columns: 1fr 1fr; } }
+
+.ber-field-label { display: block; margin-bottom: .5rem; font-size: .875rem; font-weight: 500;
+                   color: var(--phoenix-emphasis-color); }
+.ber-field-help { margin: .5rem 0 0; font-size: .8125rem; color: var(--phoenix-tertiary-color);
+                  font-variant-numeric: tabular-nums; }
+
+.ber-segmented { display: flex; gap: 4px; height: 44px; padding: 4px;
+                 background-color: var(--phoenix-body-highlight-bg);
+                 border: 1px solid var(--phoenix-border-color); border-radius: var(--phoenix-border-radius); }
+/* Hidden but still focusable and announced */
+.ber-segmented-input { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden;
+                       clip: rect(0 0 0 0); white-space: nowrap; border: 0; opacity: 0; }
+.ber-segmented-option { flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: .375rem;
+                        min-width: 0; margin: 0; padding: 0 .75rem; cursor: pointer; user-select: none;
+                        white-space: nowrap; font-size: .875rem; font-weight: 500; line-height: 1;
+                        color: var(--phoenix-tertiary-color);
+                        border-radius: calc(var(--phoenix-border-radius) - 2px);
+                        transition: color .15s ease, background-color .15s ease, box-shadow .15s ease; }
+.ber-segmented-input:not(:checked) + .ber-segmented-option:hover {
+    color: var(--phoenix-emphasis-color); background-color: rgba(var(--phoenix-emphasis-color-rgb), .04); }
+.ber-segmented-input:checked + .ber-segmented-option {
+    color: var(--phoenix-primary); background-color: var(--phoenix-emphasis-bg);
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .08); }
+.ber-segmented-input:focus-visible + .ber-segmented-option { outline: 2px solid var(--phoenix-primary); outline-offset: 1px; }
+.ber-segmented-input:focus:not(:focus-visible) + .ber-segmented-option { outline: none; }
+
+/* "14 kW" next to "BER": same line, lighter */
+.ber-segmented-secondary { font-weight: 400; opacity: .65; }
+/* Line icons (Unicons, loaded by the base template), in the option's text color */
+.ber-segmented-option .uil { font-size: 1rem; line-height: 1; }

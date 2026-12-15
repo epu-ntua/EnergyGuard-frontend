@@ -72,11 +72,27 @@ class BerExperimentRequest(TimeStampedModel):
         REJECTED = 'rejected', 'Rejected'
         CANCELLED = 'cancelled', 'Cancelled'  # withdrawn by the requester while still pending
 
+    # The electrolyzer the experiment runs on. The setpoint ranges of each unit are in
+    # ber/services/validation.py (SETPOINT_RANGES).
+    class Unit(models.TextChoices):
+        BER_14KW = 'ber_14kw', 'BER 14 kW'
+        CEDER_7KW = 'ceder_7kw', 'CEDER 7 kW'
+
+    # Whether the electrolyzer starts cold or already warm: it changes the results a lot,
+    # above all in short runs.
+    class Start(models.TextChoices):
+        COLD = 'cold', 'Cold start'
+        HOT = 'hot', 'Hot start'
+
     # Terminal states: nothing more will happen to the request.
     FINISHED_STATUSES = (Status.COMPLETED, Status.REJECTED, Status.CANCELLED)
 
     user =models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='ber_experiment_requests')
     experiment_json = models.JSONField()
+    # Chosen on the request form, not in the experiment JSON. Requests made before the
+    # choice existed ran on BER's 14 kW unit, with no start recorded ('').
+    unit = models.CharField(max_length=20, choices=Unit.choices, default=Unit.BER_14KW, db_default=Unit.BER_14KW)
+    start = models.CharField(max_length=10, choices=Start.choices, blank=True, default='', db_default='')
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
     # Object-storage key of the result file BER uploads when marking completed.
     # Explicit per-request upload, not timestamp-based retrieval from the Data Lake.

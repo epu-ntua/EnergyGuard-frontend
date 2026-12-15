@@ -19,7 +19,7 @@
 
         <div class="mb-4">
             <h3 class="fw-bolder text-body-emphasis mb-1">Request #{{ experiment_request.pk }}</h3>
-            <p class="text-body-tertiary mb-0">Submitted {{ experiment_request.created_at|date:"d M Y, H:i" }} UTC</p>
+            <p class="text-body-tertiary mb-0">Submitted {{ experiment_request.created_at|date:"d M Y, H:i" }} UTC &middot; {{ experiment_request.get_unit_display }}{% if experiment_request.start %} &middot; {{ experiment_request.get_start_display }}{% endif %}</p>
         </div>
 
         {% if experiment_request.status == 'rejected' %}

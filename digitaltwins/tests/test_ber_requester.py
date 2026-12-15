@@ -14,7 +14,7 @@ from django.urls import reverse
 from digitaltwins.ber.tasks import warm_ber_results_cache
 from digitaltwins.models import BerExperimentRequest
 
-from .ber_factories import VALID_EXPERIMENT, make_completed_request, make_request, make_user
+from .ber_factories import VALID_SUBMISSION, make_completed_request, make_request, make_user
 from .fakes import SAMPLE_LP, fake_object_storage, queued_task_funcs
 
 Status = BerExperimentRequest.Status
@@ -40,7 +40,7 @@ class BerSubmitTests(TestCase):
 
     @override_settings(BER_EMAIL='ber-lab@example.com')
     def test_valid_submission_creates_a_pending_request_and_notifies_ber(self):
-        response = self._submit(VALID_EXPERIMENT)
+        response = self._submit(VALID_SUBMISSION)
 
         self.assertEqual(response.status_code, 202)
         experiment_request = BerExperimentRequest.objects.get(pk=response.json()['requestId'])
@@ -51,19 +51,20 @@ class BerSubmitTests(TestCase):
     @override_settings(BER_EMAIL='')
     def test_staff_are_still_notified_without_a_ber_address(self):
         # The task sends the in-app notifications; only its email is skipped.
-        self.assertEqual(self._submit(VALID_EXPERIMENT).status_code, 202)
+        self.assertEqual(self._submit(VALID_SUBMISSION).status_code, 202)
         self.assertEqual(queued_task_funcs(), ['digitaltwins.ber.tasks.notify_ber_staff_of_new_request'])
 
     def test_invalid_experiment_is_rejected(self):
-        response = self._submit([{'time': 0, 'command': 'explode', 'value': 'now'}])
+        response = self._submit(dict(VALID_SUBMISSION, experiment=[{'time': 0, 'command': 'explode', 'value': 'now'}]))
 
         self.assertEqual(response.status_code, 400)
-        self.assertIn('error', response.json())
+        self.assertIn('Unknown command', response.json()['error'])
         self.assertFalse(BerExperimentRequest.objects.exists())
 
     def test_nan_time_is_rejected_not_a_server_error(self):
-        body = '[{"time": NaN, "command": "set_control_mode", "value": "amp"},' \
-               ' {"time": 1, "command": "set_regen_mode", "value": "instant"}]'
+        body = '{"unit": "ber_14kw", "start": "cold", "experiment": ' \
+               '[{"time": NaN, "command": "set_control_mode", "value": "amp"},' \
+               ' {"time": 1, "command": "set_regen_mode", "value": "instant"}]}'
         response = self.client.post(reverse('ber-hydrogen-submit'), data=body, content_type='application/json')
 
         self.assertEqual(response.status_code, 400)
@@ -73,8 +74,8 @@ class BerSubmitTests(TestCase):
         self.assertEqual(response.status_code, 400)
 
     def test_identical_retry_returns_the_original_request(self):
-        first = self._submit(VALID_EXPERIMENT).json()['requestId']
-        second = self._submit(VALID_EXPERIMENT).json()['requestId']
+        first = self._submit(VALID_SUBMISSION).json()['requestId']
+        second = self._submit(VALID_SUBMISSION).json()['requestId']
 
         self.assertEqual(first, second)
         self.assertEqual(BerExperimentRequest.objects.count(), 1)

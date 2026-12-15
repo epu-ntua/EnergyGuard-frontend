@@ -6,7 +6,15 @@
         </div>
         <button type="button" class="btn-close flex-shrink-0 mt-1" data-ber-panel-close aria-label="Close"></button>
     </div>
-    <p class="text-body-tertiary fs-9 mb-4 text-break">{{ selected.user.email }}</p>
+    <p class="text-body-tertiary fs-9 mb-3 text-break">{{ selected.user.email }}</p>
+
+    {# Not in the experiment file: the requester chose them on the form #}
+    <dl class="row fs-9 mb-4" data-ber-run-conditions>
+        <dt class="col-5 text-body-tertiary fw-normal">Electrolyzer unit</dt>
+        <dd class="col-7 fw-semibold text-body-emphasis mb-1">{{ selected.get_unit_display }}</dd>
+        <dt class="col-5 text-body-tertiary fw-normal">Start condition</dt>
+        <dd class="col-7 fw-semibold text-body-emphasis mb-0">{% if selected.start %}{{ selected.get_start_display }}{% else %}Not recorded{% endif %}</dd>
+    </dl>
     <!-- <p class="text-body-tertiary fs-9 mb-4 text-break">Submitted: {{ selected.created_at|date:"d M" }}</p> -->
 
     {% if selected.archived_at %}

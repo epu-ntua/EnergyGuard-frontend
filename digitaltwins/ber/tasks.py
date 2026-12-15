@@ -91,7 +91,9 @@ def send_ber_notification_email(experiment_request_id, platform_url=None):
                 f'A new PEM electrolyzer experiment request has been submitted on EnergyGuard.\n\n'
                 f'Request ID: {experiment_request.pk}\n'
                 f'Submitted by: {experiment_request.user.email}\n'
-                f'Submitted at: {experiment_request.created_at.strftime("%Y-%m-%d %H:%M UTC")}\n\n'
+                f'Submitted at: {experiment_request.created_at.strftime("%Y-%m-%d %H:%M UTC")}\n'
+                f'Electrolyzer unit: {experiment_request.get_unit_display()}\n'
+                f'Start condition: {experiment_request.get_start_display() or "not recorded"}\n\n'
                 f'Review it here:\n{platform_link(management_path)}'
             ),
             from_email=settings.DEFAULT_FROM_EMAIL,

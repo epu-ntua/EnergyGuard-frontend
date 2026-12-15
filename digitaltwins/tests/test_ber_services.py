@@ -94,7 +94,10 @@ class StateChangeAndNotificationAreAtomicTests(TestCase):
     @override_settings(BER_EMAIL='ber-lab@example.com')
     def test_failed_enqueue_on_submit_creates_no_request(self):
         with patch(ENQUEUE, side_effect=DatabaseError('broker down')), self.assertRaises(DatabaseError):
-            ber_requests.submit_request(self.requester, [{'time': 0}])
+            ber_requests.submit_request(
+                self.requester, [{'time': 0}], unit=BerExperimentRequest.Unit.BER_14KW,
+                start=BerExperimentRequest.Start.COLD,
+            )
 
         self.assertFalse(BerExperimentRequest.objects.exists())
 

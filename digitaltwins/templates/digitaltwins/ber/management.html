@@ -51,6 +51,7 @@
                                 <tr>
                                     <th class="white-space-nowrap align-middle pe-3 ps-2 fs-9" scope="col" style="width:12%;">REQUEST</th>
                                     <th class="align-middle text-start fs-9" scope="col">SUBMITTED BY</th>
+                                    <th class="align-middle text-start fs-9" scope="col">UNIT</th>
                                     <th class="align-middle text-end fs-9" scope="col">SUBMITTED</th>
                                     <th class="align-middle text-end fs-9" scope="col">STATUS</th>
                                     <th class="align-middle text-end fs-9 pe-2" scope="col">ACTIONS</th>
@@ -67,6 +68,7 @@
                                            href="?{% if status_filter %}status={{ status_filter }}&{% endif %}page={{ page_obj.number }}&request={{ experiment_request.pk }}">#{{ experiment_request.pk }}</a>
                                     </td>
                                     <td class="align-middle py-3 fs-9">{{ experiment_request.user.email }}</td>
+                                    <td class="align-middle py-3 fs-9">{{ experiment_request.get_unit_display }}{% if experiment_request.start %} <span class="text-body-tertiary">&middot; {{ experiment_request.get_start_display }}</span>{% endif %}</td>
                                     <td class="align-middle py-3 fs-9 text-end">{{ experiment_request.created_at|date:"d M Y, H:i" }}</td>
                                     <td class="align-middle py-3 fs-9 text-end">{% include "digitaltwins/ber/partials/status-badge.html" %}</td>
                                     <td class="align-middle text-end white-space-nowrap py-2 pe-2" style="cursor:default;" data-ber-row-ignore>
@@ -99,7 +101,7 @@
                                 </tr>
                                 {% empty %}
                                 <tr>
-                                    <td colspan="5" class="text-center text-body-tertiary py-4 fs-9">{% if status_filter == 'archived' %}No archived requests.{% else %}No requests{% if status_filter %} with this status{% endif %}.{% endif %}</td>
+                                    <td colspan="6" class="text-center text-body-tertiary py-4 fs-9">{% if status_filter == 'archived' %}No archived requests.{% else %}No requests{% if status_filter %} with this status{% endif %}.{% endif %}</td>
                                 </tr>
                                 {% endfor %}
                             </tbody>

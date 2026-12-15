@@ -69,7 +69,7 @@ def ensure_pending(experiment_request):
 
 # ── Requester ────────────────────────────────────────────────────────────────
 
-def submit_request(user, experiment_json):
+def submit_request(user, experiment_json, *, unit, start):
     """Create a pending request and let BER staff know (in-app, plus the lab email if configured).
 
     Every submission emails the real BER lab team, so a user can have at most
@@ -92,7 +92,9 @@ def submit_request(user, experiment_json):
                 'Please try again later.'
             )
 
-        experiment_request = BerExperimentRequest.objects.create(user=user, experiment_json=experiment_json)
+        experiment_request = BerExperimentRequest.objects.create(
+            user=user, experiment_json=experiment_json, unit=unit, start=start,
+        )
         # In-app to BER staff always; the lab email only if a BER address is configured.
         async_task('digitaltwins.ber.tasks.notify_ber_staff_of_new_request', experiment_request.pk)
     return experiment_request

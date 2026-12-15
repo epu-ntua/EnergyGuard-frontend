@@ -5,6 +5,7 @@
 
 {% block head %}
 <meta name="csrf-token" content="{{ csrf_token }}">
+<link rel="stylesheet" href="{% static 'digitaltwins/ber/experiment-setup.css' %}">
 {% endblock head %}
 
 {% block content %}
@@ -91,6 +92,30 @@
         <!-- What you'll need to provide -->
         <h4 class="fw-bold text-body-emphasis pt-5 px-4 px-lg-5 mb-3">What you'll need to provide</h4>
         <div class="mx-n4 px-4 mx-lg-n6 px-lg-6 border-y mb-5">
+            <div class="row g-0 border-bottom">
+                <div class="col-12 col-md-6 border-end-md p-4 p-lg-5">
+                    <div class="d-flex align-items-start gap-3">
+                        <span class="bg-primary text-white rounded-3 d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width:40px;height:40px;">
+                            <span class="fas fa-industry"></span>
+                        </span>
+                        <div>
+                            <h6 class="fw-bold text-body-emphasis mb-2 fs-8-5">Electrolyzer unit</h6>
+                            <p class="text-body-tertiary fs-9 mb-0">Choose the unit the experiment runs on: {% for unit in units %}{{ unit.label }}{% if not forloop.last %} or {% endif %}{% endfor %}. Each unit has its own setpoint range.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-md-6 p-4 p-lg-5">
+                    <div class="d-flex align-items-start gap-3">
+                        <span class="bg-primary text-white rounded-3 d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width:40px;height:40px;">
+                            <span class="fas fa-temperature-half"></span>
+                        </span>
+                        <div>
+                            <h6 class="fw-bold text-body-emphasis mb-2 fs-8-5">Start condition</h6>
+                            <p class="text-body-tertiary fs-9 mb-0">Choose a cold or a hot start of the electrolyzer. It changes the results noticeably, above all in short runs.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
             <div class="row g-0">
                 <div class="col-12 col-md-4 border-end-md p-4 p-lg-5">
                     <div class="d-flex align-items-start gap-3">
@@ -121,7 +146,7 @@
                         </span>
                         <div>
                             <h6 class="fw-bold text-body-emphasis mb-2 fs-8-5">Setpoint schedule</h6>
-                            <p class="text-body-tertiary fs-9 mb-0">Define a sequence of operating setpoints over time to simulate load-following behaviour or specific test profiles. Maximum experiment duration: 8 hours.</p>
+                            <p class="text-body-tertiary fs-9 mb-0">Define a sequence of operating setpoints over time to simulate load-following behaviour or specific test profiles, within the range of the chosen unit. Maximum experiment duration: 8 hours.</p>
                         </div>
                     </div>
                 </div>
@@ -172,10 +197,45 @@
             <h3 class="fw-semibold text-uppercase text-body-tertiary ls-2 mb-0">Configuration</h3>
         </div>
 
-        <div class="card" id="experiment-request">
+        {# "Configure an experiment" lands here, on the first of the two cards #}
+        <div class="card mb-4" id="experiment-request">
             <div class="card-body p-4 p-lg-5">
 
-                <h5 class="fw-bold text-body-emphasis mb-2">Upload Experiment JSON</h5>
+                <div data-ber-run-setup>
+                    <h5 class="fw-bold text-body-emphasis fs-8 mb-1">1. Experiment setup</h5>
+                    <p class="text-body-tertiary fs-8-5 mb-0">Choose the unit and start condition for this run.</p>
+
+                    <div class="ber-setup-grid">
+                        <div>
+                            <span class="ber-field-label" id="ber-unit-label">Electrolyzer unit</span>
+                            <div class="ber-segmented" role="radiogroup" aria-labelledby="ber-unit-label" aria-describedby="ber-unit-specs">
+                                {% for unit in units %}
+                                <input type="radio" class="ber-segmented-input" name="ber-unit" id="ber-unit-{{ unit.value }}" value="{{ unit.value }}" autocomplete="off"
+                                       data-ber-unit data-amp="{{ unit.amp }} A" data-watt="{{ unit.watt }} W">
+                                <label class="ber-segmented-option" for="ber-unit-{{ unit.value }}">{{ unit.site }} <span class="ber-segmented-secondary">{{ unit.rating }}</span></label>
+                                {% endfor %}
+                            </div>
+                            <p class="ber-field-help" id="ber-unit-specs" aria-live="polite" data-ber-unit-specs>Choose a unit to see its current and power ranges.</p>
+                        </div>
+                        <div>
+                            <span class="ber-field-label" id="ber-start-label">Start condition</span>
+                            <div class="ber-segmented" role="radiogroup" aria-labelledby="ber-start-label" aria-describedby="ber-start-help">
+                                {% for value, label in starts %}
+                                <input type="radio" class="ber-segmented-input" name="ber-start" id="ber-start-{{ value }}" value="{{ value }}" autocomplete="off" data-ber-start>
+                                <label class="ber-segmented-option" for="ber-start-{{ value }}"><span class="uil {% if value == 'cold' %}uil-snowflake{% else %}uil-fire{% endif %}" aria-hidden="true"></span>{{ label }}</label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="card" data-ber-upload-card>
+            <div class="card-body p-4 p-lg-5">
+
+                <h5 class="fw-bold text-body-emphasis fs-8 mb-1">2. Upload Experiment JSON</h5>
                 <p class="text-body-tertiary fs-8-5 mb-3">Upload a JSON file describing the experiment sequence to execute on the PEM electrolyzer.</p>
 
                 <div class="row g-5">
@@ -222,9 +282,13 @@
 
                             <!-- Submission -->
                             <div class="mb-4" id="submission-card-body">
-                                <button type="button" class="btn btn-primary w-100 d-inline-flex align-items-center justify-content-center gap-2 mb-0" id="submit-request-btn" disabled>
+                                <button type="button" class="btn btn-primary w-100 d-inline-flex align-items-center justify-content-center gap-2 mb-0" id="submit-request-btn" aria-describedby="ber-submit-hint" disabled>
                                     <span class="fas fa-paper-plane"></span>Submit Experiment Request
                                 </button>
+                                {# Shown while the unit or start is missing: they are chosen in the card above, out of sight #}
+                                <p class="text-body-tertiary fs-9 mt-2 mb-0" id="ber-submit-hint" data-ber-submit-hint>
+                                    <span class="fas fa-circle-info me-1" aria-hidden="true"></span>Choose the electrolyzer unit and start condition in <a href="#experiment-request">Experiment setup</a> above.
+                                </p>
                             </div>
 
                             <a href="#" id="download-example-json" class="d-inline-flex align-items-center gap-2 fs-9 fw-semibold text-decoration-none">
@@ -268,12 +332,42 @@ window.BER_HYDROGEN_CONFIG = {
         return meta ? meta.getAttribute('content') : '';
     }
 
+    function checkedValue(selector) {
+        var checked = document.querySelector(selector + ':checked');
+        return checked ? checked.value : '';
+    }
+
+    var submitHint = document.querySelector('[data-ber-submit-hint]');
+
+    // Submit needs a file, a unit and a start condition. The hint under it says what the
+    // setup card above still needs, so a disabled button is never left unexplained.
+    function updateSubmitState() {
+        var file = jsonFileInput && jsonFileInput.files && jsonFileInput.files[0];
+        var setupDone = Boolean(checkedValue('[data-ber-unit]') && checkedValue('[data-ber-start]'));
+        submitBtn.disabled = !(file && setupDone);
+        if (submitHint) submitHint.hidden = setupDone;
+    }
+
     function updateJsonFileState(file) {
         if (jsonFilePill) {
             jsonFilePill.textContent = file ? (file.name + ' selected') : 'Accepted format: .json · Max size: 10 MB';
         }
-        submitBtn.disabled = !file;
+        updateSubmitState();
     }
+
+    // The line under the unit control gives the chosen unit's setpoint ranges.
+    function showUnitRanges() {
+        var unit = document.querySelector('[data-ber-unit]:checked');
+        var specs = document.querySelector('[data-ber-unit-specs]');
+        if (unit && specs) specs.textContent = 'Current ' + unit.dataset.amp + ' · Power ' + unit.dataset.watt;
+    }
+
+    document.querySelectorAll('[data-ber-unit], [data-ber-start]').forEach(function (input) {
+        input.addEventListener('change', function () {
+            showUnitRanges();
+            updateSubmitState();
+        });
+    });
 
     if (jsonFileInput) {
         jsonFileInput.addEventListener('change', function () {
@@ -344,7 +438,11 @@ window.BER_HYDROGEN_CONFIG = {
         reader.onload = function () {
             var payload;
             try {
-                payload = JSON.parse(reader.result);
+                payload = {
+                    unit: checkedValue('[data-ber-unit]'),
+                    start: checkedValue('[data-ber-start]'),
+                    experiment: JSON.parse(reader.result),
+                };
             } catch (e) {
                 resetSubmitButton();
                 showSubmitError('The uploaded file is not valid JSON.');
