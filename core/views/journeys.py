@@ -201,7 +201,12 @@ JOURNEYS = [
                     'Now find out which model forecasts best.',
                     'In Projects, open your project and click the experiment\'s name in the Experiments '
                     'table. The first time, MLflow asks you to log in again: choose "Login with Keycloak". '
-                    'MLflow then opens on the experiment, where you can tick the runs and choose "Compare" '
+                    # The link ends in #/experiments/<id>, which the Keycloak login cannot return to
+                    # (the part after # never reaches the server), so the first time MLflow lands on
+                    # its home page.
+                    'If MLflow then opens on its home page, go back to your project and click the '
+                    'experiment\'s name again. MLflow opens on the experiment, where you can tick the runs '
+                    'and choose "Compare" '
                     'to see the parameters and metrics of each run side by side. For error metrics such as '
                     'RMSE and MAE, the best run has the lowest value.',
                 ],
