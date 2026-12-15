@@ -175,6 +175,36 @@ AI_MODELS = [
         'notebook': 'ber_startup_J2.ipynb',
     },
     {
+        # The notebook needs no dataset: it reads the results of the user's own runs of the
+        # RDN Grid Simulation (digitaltwins/rdn), copied to JupyterHub with "Open in JupyterHub".
+        'slug': 'rdn-grid-frequency',
+        'name': 'RDN Grid Frequency',
+        'description': 'Example notebook that gives early warning of frequency excursions on RDN\'s '
+                       'transmission grid twin.',
+        'category': 'anomaly_detection',
+        'details': 'A ready-to-run Jupyter notebook for the Grid Simulation service of RDN\'s digital twin '
+                   'of the Portuguese transmission grid. From the first 1.5 seconds of grid frequency after '
+                   'a power change, it predicts whether frequency will leave its safe band in the seconds '
+                   'that follow. It writes the power changes of a Grid Simulation request, scores three '
+                   'detectors on one grid section (a rule based on the rate of change of frequency, a '
+                   'general model pre-trained on simulated power systems and the same model fine-tuned on '
+                   'that section), logs each one in MLflow, tests the frozen detectors on another section '
+                   'and prepares the robustness test and the code analysis of Trustworthiness Assessments.',
+        'details_heading': 'What this notebook does',
+        'getting_started': [
+            'Choose "Load notebook": JupyterHub opens on it, in your "notebooks" folder. To keep a '
+            'copy on your computer, choose "Download notebook" instead.',
+            'Follow the "Early warning of frequency excursions on a transmission grid twin" tutorial, '
+            'which runs the notebook step by step and requests the Grid Simulation runs it needs.',
+        ],
+        'color': 'primary',
+        'badge': 'available',
+        'image': 'assets/img/digital_twins/thumbs/RDN.webp',
+        'modal': True,
+        'modal_size': 'lg',
+        'notebook': 'rdn_frequency_J2.ipynb',
+    },
+    {
         'slug': 'fair-dynamic-pricing',
         'name': 'Fair Dynamic Pricing',
         'description': 'Economically evaluates different energy consumption and sharing scenarios within the REC.',

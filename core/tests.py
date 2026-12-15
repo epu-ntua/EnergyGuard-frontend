@@ -268,6 +268,47 @@ class BerStartupNotebookTests(TestCase):
             _validate_ai_models([card])
 
 
+@override_settings(JUPYTERHUB_URL="https://hub.example.com/")
+class RdnFrequencyNotebookTests(TestCase):
+    """The RDN Grid Frequency card serves rdn_frequency_J2.ipynb, under the name that section 9
+    of the notebook looks for when it packs the code analysis ZIP (NOTEBOOK_FILE)."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            email="user@example.com", password="testpass123", is_active=True
+        )
+        self.client.force_login(self.user)
+
+    def test_downloads_its_own_notebook_under_its_name(self):
+        body = MagicMock()
+        body.iter_chunks.return_value = iter([b"{}"])
+        with patch("core.views.ai_models.open_object_stream", return_value=(body, 2)) as mock_open:
+            response = self.client.get(reverse("ai_model_notebook_download", args=["rdn-grid-frequency"]))
+            b"".join(response.streaming_content)
+        mock_open.assert_called_once_with(bucket_name="notebooks", object_key="rdn_frequency_J2.ipynb")
+        self.assertEqual(response["Content-Disposition"], 'attachment; filename="rdn_frequency_J2.ipynb"')
+
+    def test_loads_its_own_notebook_and_opens_it(self):
+        with patch("core.views.ai_models.provision_user_datasets", return_value={
+            "notebooks_provisioned": ["rdn_frequency_J2.ipynb"], "errors": [],
+        }) as mock_provision:
+            response = self.client.post(reverse("ai_model_notebook_load", args=["rdn-grid-frequency"]))
+        mock_provision.assert_called_once_with("user@example.com", {}, notebooks=["rdn_frequency_J2.ipynb"])
+        self.assertRedirects(
+            response,
+            "https://hub.example.com/user/user@example.com/lab/tree/notebooks/rdn_frequency_J2.ipynb",
+            fetch_redirect_response=False,
+        )
+
+    def test_card_shows_load_and_download_for_its_notebook(self):
+        response = self.client.get(reverse("ai_models"))
+        self.assertContains(response, "RDN Grid Frequency")
+        self.assertContains(
+            response,
+            f'<form method="post" action="{reverse("ai_model_notebook_load", args=["rdn-grid-frequency"])}">',
+        )
+
+
 class DashboardAIModelsChartTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
@@ -593,7 +634,8 @@ class JourneysViewTests(TestCase):
     def test_card_of_a_journey_without_steps_shows_no_step_count(self):
         self.client.force_login(self.user)
         html = self.client.get(reverse("guides")).content.decode()
-        self.assertNotIn("0 steps", html)
+        # A whole number, so that a journey of 10 steps does not count
+        self.assertIsNone(re.search(r"(?<!\d)0 steps", html))
         guide = JOURNEYS_BY_SLUG["robustness-guide"]
         self.assertIn(f"{guide['duration']} · {guide['tools']}", html)
 
