@@ -80,7 +80,7 @@ DIGITAL_TWINS = [
         'image': 'assets/img/digital_twins/thumbs/antrodoco.webp',
         'runs': {
             'workspace_url_name': 'engreen-antrodoco-dt',
-            'workspace_label': 'Smart Energy Optimiser',
+            'workspace_label': 'PV Production Forecast',
             'run_url_name': 'engreen-antrodoco-run',
             'operations': {
                 'short-term': 'Short-term forecast',

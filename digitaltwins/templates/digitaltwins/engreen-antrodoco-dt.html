@@ -28,19 +28,19 @@
             <ol class="breadcrumb mb-0">
                 <li class="breadcrumb-item"><a href="{% url 'digitaltwins-list' %}">Digital Twins</a></li>
                 <li class="breadcrumb-item"><a href="{% url 'digitaltwins-detail' 'engreen-antrodoco' %}">Antrodoco REC</a></li>
-                <li class="breadcrumb-item active">Smart Energy Optimiser</li>
+                <li class="breadcrumb-item active">PV Production Forecast</li>
             </ol>
         </nav>
 
 
         <!-- Header + About -->
         <div class="mb-5">
-            {% include "digitaltwins/partials/dt_workspace_header.html" with logo_path="assets/img/partners/engreen-icon.png" logo_alt="ENGREEN" title="Smart Energy Optimiser"  %}
+            {% include "digitaltwins/partials/dt_workspace_header.html" with logo_path="assets/img/partners/engreen-icon.png" logo_alt="ENGREEN" title="PV Production Forecast"  %}
         </div>
 
         <!-- Hero -->
         <div class="mb-5">
-            <p class="fs-7-5 text-body-secondary mb-4 pe-5" style="width: 60%;">The <strong class="text-body-emphasis">Smart Energy Optimiser</strong> is an EnGreen node service that estimates how much electricity a photovoltaic plant will produce over a chosen period, and how that output splits between energy consumed on-site and energy exported to the grid.</p>
+            <p class="fs-7-5 text-body-secondary mb-4 pe-5" style="width: 60%;">The <strong class="text-body-emphasis">PV Production Forecast</strong> is an EnGreen node service that estimates how much electricity a photovoltaic plant will produce over a chosen period, and how that output splits between energy consumed on-site and energy exported to the grid.</p>
             <div class="d-flex flex-wrap gap-2 mb-5">
                 <a href="#plant-configuration" class="btn btn-primary d-inline-flex align-items-center gap-2">Configure a simulation <span class="fas fa-arrow-right"></span></a>
                 <a href="{% url 'dt-runs' 'engreen-antrodoco' %}" class="btn btn-outline-primary d-inline-flex align-items-center gap-2">My runs <span class="fas fa-arrow-right"></span></a>

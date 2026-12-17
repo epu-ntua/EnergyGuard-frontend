@@ -1189,7 +1189,7 @@ JOURNEYS = [
                 'title': 'Choose a service',
                 'body': [
                     'On the twin\'s page, "What can you do here?" lists the services you can use, for example '
-                    'Grid Simulation, Renewable Generation Forecasting or the Smart Energy Optimiser, and the '
+                    'Grid Simulation, Renewable Generation Forecasting or PV Production Forecast, and the '
                     'twin\'s pilot data under "Datasets".',
                 ],
             },

@@ -50,7 +50,7 @@ CATEGORY_LABELS = {
 AI_MODELS = [
     {
         'slug': 'smart-energy-optimiser',
-        'name': 'Smart Energy Optimiser',
+        'name': 'PV Production Forecast',
         'description': 'Predicts solar power output from weather and plant configuration.',
         'category': 'forecasting',
         'details': "Estimates how much electricity a photovoltaic plant will produce over a given period, "
