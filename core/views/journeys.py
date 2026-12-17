@@ -662,6 +662,8 @@ JOURNEYS = [
             'Each step says what to do on the platform and why, and names the notebook section that goes '
             'with it. Everything about settings and code is in that notebook section. The notebook stops when '
             'it needs something from the platform and says what to do.',
+            'When a step asks you to set a value in section 1, edit it, run section 1 again, then run only the '
+            'sections the step names: select each cell and press Shift+Enter, or use Run > Run Selected Cell.',
             '**About the waits:** each twin run takes about 30 minutes, longer when RDN\'s simulator is busy. '
             'You don\'t need to keep the page open: the run waits for you under Runs on the Grid Simulation '
             'page.',
@@ -685,6 +687,8 @@ JOURNEYS = [
                     'In Projects, create a project of type AI Model with a one-line description, e.g. "Grid '
                     'frequency early warning". On the project page, click New experiment and give it a name '
                     'that includes your own (names are shared across the platform), e.g. alice-rdn-frequency.',
+                    'Creating the project also creates an experiment named "<project name>-default": ignore it '
+                    'and use the one you create with New experiment.',
                     'Create experiments here, from the dashboard: they cannot be created from MLflow or from '
                     'code in JupyterHub.',
                 ],
@@ -701,10 +705,14 @@ JOURNEYS = [
                     # rdn_frequency_J2.ipynb from the "notebooks" bucket.
                     'In Assets > AI Models & Services, open the RDN Grid Frequency card and click Load '
                     'notebook: JupyterHub opens on rdn_frequency_J2.ipynb (a sign-in page might appear first: '
-                    'click the sign-in button). If you took part in an earlier round of testing, rename your old '
-                    'rdn_frequency_J2.ipynb first, so that Load notebook copies the new one.',
-                    'Keep the EnergyGuard kernel and run the notebook from the top: it needs no GPU and nothing '
-                    'to install. It stops after section 2 and tells you how to fill in the request form.',
+                    'click the sign-in button). If JupyterHub then shows "Server not running", click Launch '
+                    'Server: the notebook opens after the server starts. If you took part in an earlier round of '
+                    'testing, rename your old rdn_frequency_J2.ipynb first, so that Load notebook copies the new '
+                    'one.',
+                    'Keep the EnergyGuard kernel and run the notebook from the top with Run > Run All Cells: it '
+                    'needs no GPU and nothing to install. It stops after section 2 and tells you how to fill in '
+                    'the request form. The stop is a red error in section 3 asking you to set a value in '
+                    'section 1: this is expected, not a failure.',
                 ],
                 'link': {'label': 'AI Models & Services', 'url_name': 'ai_models'},
                 'notebook': 'sections 1 and 2.',
@@ -714,12 +722,14 @@ JOURNEYS = [
                 'title': 'Request the section A run',
                 'body': [
                     'This is the data your detectors learn from and are first scored on.',
-                    'Open Assets > DTs & Facilities > Transmission Grid > Grid Simulation, fill in the form as '
-                    'the notebook says and click Run simulation. Expect about 30 minutes. Meanwhile, read '
+                    'Open Assets > DTs & Facilities > Large-Scale Portuguese Transmission Network > Grid '
+                    'Simulation. The form opens with other defaults: change every field to the values the '
+                    'notebook prints, then click Run simulation. Expect about 30 minutes. Meanwhile, read '
                     'notebook sections 3 to 5 to see what comes next, and if you have your own detector, '
                     'prepare it in section 4c.',
                     'When the run is complete, open it under Runs and click Open in JupyterHub: the result is '
-                    'copied to your workspace.',
+                    'copied to datasets/rdn-grid-run-<request id>/result.json in your workspace. This opens an '
+                    'extra JupyterLab tab on the Launcher; you can close it and continue in the notebook tab.',
                 ],
                 'link': {'label': 'Grid Simulation', 'url_name': 'rdn-grid-dt'},
                 'result': 'Your run\'s result.json in the JupyterHub file browser.',
@@ -741,11 +751,13 @@ JOURNEYS = [
                 'title': 'Register the detector you trust',
                 'body': [
                     'The checks in part B refer to one fixed version of the detector you stand behind.',
-                    'On the project page, click Open in MLflow (the first time, choose "Login with Keycloak", '
-                    'then click your experiment\'s name again), select the runs of your experiment and click '
-                    'Compare. Open the run of the detector you trust, add a one-line description, then under '
-                    'Logged models click the model (all are called "model"; the Source run column shows which '
-                    'run each came from), Register model > Create new model, with a name that includes your '
+                    'On the project page, click Open in MLflow (the first time, choose "Login with Keycloak"). '
+                    'If MLflow opens on its home page ("Welcome to MLflow"), click your experiment\'s name in '
+                    'the Experiments list; a pop-up "We\'ve automatically detected the experiment type..." can '
+                    'be closed. Select the runs of your experiment and click Compare. Open the run of the '
+                    'detector you trust, add a one-line description, then under Logged models click the model '
+                    '(all are called "model"; its page shows the run it came from as Source run under About '
+                    'this logged model), Register model > Create new model, with a name that includes your '
                     'own.',
                     # Only the general detectors are logged with mlflow.pytorch (log_torch in section
                     # 4b); the RoCoF rule and the user's detector are runs without a model.
@@ -760,7 +772,11 @@ JOURNEYS = [
                 'body': [
                     'A fair test means no detector can change after it has seen the test data.',
                     'Choose another grid section in the notebook and run section 6: it freezes the detectors '
-                    'and writes the power changes for your test run.',
+                    'and writes the power changes for your test run. Do not run section 4 again before '
+                    'section 6, because each run of section 4 logs new MLflow runs (once section 6 has frozen '
+                    'the detectors, section 4 reuses their runs).',
+                    'Section 6 also logs a run named test_request, with scenario_test.txt and '
+                    'frozen_models.json, so expect one more run in Compare.',
                 ],
                 'notebook': 'section 6.',
                 'result': 'scenario_test.txt next to the notebook.',
@@ -788,8 +804,10 @@ JOURNEYS = [
                     'Measurements are noisy, so a detector you trust should not change its call when its '
                     'inputs move a little.',
                     'Run notebook section 8, then in the Jupyter file browser right-click config.yaml and '
-                    'choose Download. In Trustworthiness Assessments > Adversarial Robustness, select your '
-                    'project and upload it.',
+                    'choose Download. In Trustworthiness Assessments > Adversarial Robustness, click Start '
+                    'Assessment, select your project and click Start Assessment, then upload it on "Provide '
+                    'Evaluation Config" and click Next. EVALUATION NAME can be left empty: the report title '
+                    'comes from name: in config.yaml.',
                 ],
                 'link': {'label': 'Trustworthiness Assessments', 'url_name': 'trustworthiness:trustworthiness'},
                 'notebook': 'section 8.',
@@ -800,8 +818,12 @@ JOURNEYS = [
                 'body': [
                     'The code that produced your detector is part of what you stand behind.',
                     'Run notebook section 9 and download code_analysis_upload.zip the same way. In '
-                    'Trustworthiness Assessments > Code Analysis, select your project, choose Upload ZIP File, '
-                    'add a short note and upload it.',
+                    'Trustworthiness Assessments > Code Analysis, select your project and choose Upload ZIP '
+                    'File. On "Configure Local ZIP Source", set ANALYSIS NAME to any name (e.g. one that '
+                    'includes your own), leave ROOT FOLDER INSIDE ARCHIVE empty (the zip holds the notebook at '
+                    'its top level), add a short note in NOTES, upload the zip and click Upload and Continue.',
+                    'The page suggests placing the project files under a single top-level folder; this does '
+                    'not apply to code_analysis_upload.zip.',
                 ],
                 'link': {'label': 'Trustworthiness Assessments', 'url_name': 'trustworthiness:trustworthiness'},
                 'notebook': 'section 9.',
