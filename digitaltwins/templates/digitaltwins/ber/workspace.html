@@ -225,6 +225,7 @@
                                 <label class="ber-segmented-option" for="ber-start-{{ value }}"><span class="uil {% if value == 'cold' %}uil-snowflake{% else %}uil-fire{% endif %}" aria-hidden="true"></span>{{ label }}</label>
                                 {% endfor %}
                             </div>
+                            <p class="ber-field-help" id="ber-start-help">The start condition is the temperature of the water in the electrolyzer. In a cold start the water has to warm up first: until then the unit lowers any setpoint above the power it can deliver at that moment. In a hot start the water is already warm and full power is available from the start.</p>
                         </div>
                     </div>
                 </div>
