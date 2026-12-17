@@ -87,7 +87,7 @@ JOURNEYS = [
                    'runs in MLflow, register the best one and test its robustness.',
         'scenario': (
             'Sam is new to the platform. Sam wants to see how a forecast of a building\'s energy use is '
-            'trained, tracked and checked on EnergyGuard. Sam can bring a model of Sam\'s own or, without '
+            'trained, tracked and checked on EnergyGuard. Sam can bring their own model or, without '
             'one, start from the example notebook made for the tutorial dataset.'
         ),
         'intro': [
@@ -388,7 +388,7 @@ JOURNEYS = [
                    'by checking the model you trust for robustness, code quality and AI Act obligations.',
         'scenario': (
             'Sam is new to EnergyGuard and wants to see how a model is tested against a real asset, not only '
-            'on past data. Sam can bring a model of Sam\'s own or, without one, start from the example '
+            'on past data. Sam can bring their own model or, without one, start from the example '
             'notebook that comes with this journey.'
         ),
         'intro': [
@@ -621,14 +621,16 @@ JOURNEYS = [
             },
         ],
     },
-    # The RDN frequency journey follows the example notebook rdn_frequency_J2.ipynb. Its section
-    # numbers, settings (ADAPT_RUN, TEST_SECTION, REGISTERED_MODEL, TEST_RUN), run names
-    # (test_result) and file names (scenario_A.txt, scenario_test.txt, config.yaml,
-    # code_analysis_upload.zip) are the notebook's: keep this text in step with each new version.
+    # The RDN frequency journey follows the example notebook rdn_frequency_J2.ipynb. Its text is
+    # the colleague's, kept as written: the steps say what to do on the platform and why, and the
+    # settings and code are left to the notebook section each step names. Only names that differ
+    # from the platform are changed (the card's name, "Create new model", "risk category"), and
+    # step 5 says why a general model is the one to register. Keep it in step with each new
+    # version of the notebook: section numbers, run names (test_result) and file names
+    # (scenario_A.txt, scenario_test.txt, config.yaml, code_analysis_upload.zip).
     # Steps 3 and 7 follow the Grid Simulation flow of digitaltwins/rdn: a run waits under Runs,
     # and "Open in JupyterHub" on its page copies result.json to datasets/rdn-grid-run-<id>/
-    # (exports.py). The form fields are those of validation.py (use cases, sections A to G and
-    # All, bus types, at most 100 setpoints).
+    # (exports.py).
     {
         'slug': 'rdn-frequency',
         'group': 'journeys',
@@ -639,17 +641,17 @@ JOURNEYS = [
                    'obligations.',
         'scenario': (
             'Alice is new to EnergyGuard and wants to see how a model behaves on a realistic grid, not only on '
-            'a dataset. Alice can bring a model of Alice\'s own or, without one, start from the example '
-            'notebook that comes with this journey.'
+            'a dataset. Alice can bring their own model or, without one, start from the example notebook '
+            'that comes with this journey.'
         ),
         'intro': [
             '**The asset.** RDN\'s digital twin models the Portuguese high-voltage grid, split into grid '
             'sections. Its [Grid Simulation](rdn-grid-dt) service takes power setpoints for the units of a '
             'section and returns, for every setpoint, 10 seconds of grid frequency, voltages and currents. It '
-            'supports three use cases: frequency control, voltage control and checking market results '
-            'against the grid. A model that predicts how the grid reacts to a change in power can be developed '
-            'on one section and then tested on another. If you have such a model, bring it and follow the same '
-            'steps with it.',
+            'runs three use cases automatically: frequency control, voltage control and checking market '
+            'results against the grid. A model that predicts how the grid reacts to a change in power can be '
+            'developed on one section and then tested on another. If you have such a model, you can add it to '
+            'the comparison; the full path (register, test, robustness) runs on the general model.',
             '**The example.** When a power plant suddenly produces less (or more), grid frequency moves away '
             'from 50 Hz. If it moves too far, protection systems react, so operators want an early warning. '
             'You will test detectors that look at the first 1.5 seconds after a power change and predict '
@@ -663,35 +665,32 @@ JOURNEYS = [
             '**About the waits:** each twin run takes about 30 minutes, longer when RDN\'s simulator is busy. '
             'You don\'t need to keep the page open: the run waits for you under Runs on the Grid Simulation '
             'page.',
-            'New to the platform? [Platform at a glance](journey:platform-at-a-glance) describes each '
-            'part of it on one page.',
+            'New to the platform? Read [Platform at a glance](journey:platform-at-a-glance) first.',
         ],
         'icon': 'fa-bolt',
         'audience': 'AI developers who want to test a model on a digital twin of a real power grid',
-        'duration': 'About 1.5 hours in one sitting, including two waits of about 30 minutes while the twin runs',
-        'tools': 'Projects, DTs & Facilities, AI Models & Services, JupyterHub, MLflow, '
+        'duration': 'About 1.5 h in one sitting, including two waits of about 30 min while the twin runs',
+        'tools': 'Projects, Assets (DTs & Facilities, AI Models & Services), JupyterHub, MLflow, '
                  'Trustworthiness Assessments',
         'steps': [
             {
                 'part': {
                     'label': 'Part A', 'title': 'Develop on grid section A',
-                    'duration': 'about 50 minutes, including a 30-minute wait',
+                    'duration': 'about 50 min, including a 30 min wait',
                 },
                 'title': 'Create a project and an experiment',
                 'body': [
                     'Everything you do in this journey is collected in one project, and the notebook logs its '
                     'results to an experiment in it.',
-                    'In Projects, choose "Add new project", choose the project type AI Model and add a '
-                    'one-line description, for example "Grid frequency early warning". On the confirmation '
-                    'page, choose "Open project", then choose "New experiment" in the project\'s Experiments '
-                    'table. Give the experiment a name that includes your own, because names are shared '
-                    'across the platform, for example "alice-rdn-frequency".',
-                    '**Create experiments here, from the dashboard.** They cannot be created from the MLflow '
-                    'interface or from code in JupyterHub.',
+                    'In Projects, create a project of type AI Model with a one-line description, e.g. "Grid '
+                    'frequency early warning". On the project page, click New experiment and give it a name '
+                    'that includes your own (names are shared across the platform), e.g. alice-rdn-frequency.',
+                    'Create experiments here, from the dashboard: they cannot be created from MLflow or from '
+                    'code in JupyterHub.',
                 ],
                 'link': {'label': 'Add new project', 'url_name': 'project_creation'},
-                'notebook': 'section 1, Settings.',
-                'result': 'Your project page, with the experiment in its Experiments table.',
+                'notebook': 'section 1.',
+                'result': 'Your project page with the experiment in its Experiments table.',
             },
             {
                 'title': 'Open the notebook and prepare your first run',
@@ -699,16 +698,13 @@ JOURNEYS = [
                     'The twin needs a list of power changes to simulate. The notebook writes one for you, '
                     'from small changes to large ones.',
                     # The "RDN Grid Frequency" card of AI Models (core/views/ai_models.py) loads
-                    # rdn_frequency_J2.ipynb from the "notebooks" bucket. Pending: upload it there.
-                    'In Assets, open [AI Models & Services](ai_models), open the "RDN Grid Frequency" card '
-                    'and choose "Load notebook". The notebook, rdn_frequency_J2.ipynb, is copied into your '
-                    '"notebooks" folder and JupyterHub opens on it. A sign-in page might appear first: click '
-                    'the sign-in button to continue. If you took part in an earlier round of testing, rename '
-                    'your old rdn_frequency_J2.ipynb first: "Load notebook" keeps a copy you already have, so '
-                    'it would not bring you the new version.',
-                    'Keep the EnergyGuard kernel, set your experiment\'s name in section 1 and run the '
-                    'notebook from the top. It needs no GPU and nothing to install. It stops after section 2, '
-                    'which tells you how to fill in the request form.',
+                    # rdn_frequency_J2.ipynb from the "notebooks" bucket.
+                    'In Assets > AI Models & Services, open the RDN Grid Frequency card and click Load '
+                    'notebook: JupyterHub opens on rdn_frequency_J2.ipynb (a sign-in page might appear first: '
+                    'click the sign-in button). If you took part in an earlier round of testing, rename your old '
+                    'rdn_frequency_J2.ipynb first, so that Load notebook copies the new one.',
+                    'Keep the EnergyGuard kernel and run the notebook from the top: it needs no GPU and nothing '
+                    'to install. It stops after section 2 and tells you how to fill in the request form.',
                 ],
                 'link': {'label': 'AI Models & Services', 'url_name': 'ai_models'},
                 'notebook': 'sections 1 and 2.',
@@ -717,28 +713,25 @@ JOURNEYS = [
             {
                 'title': 'Request the section A run',
                 'body': [
-                    'This run gives the data your detectors learn from and are first scored on.',
-                    'In Assets, open DTs & Facilities, then Transmission Grid and Grid Simulation. Fill in the '
-                    'form as the notebook says: the use case "Governor and load frequency control", Section A, '
-                    'a resolution of 1 second, the number of setpoints the notebook gives, and one asset of bus type Gas whose setpoints are the lines of '
-                    'scenario_A.txt. Then choose "Run simulation".',
-                    '**Expect about 30 minutes.** Meanwhile, read sections 3 to 5 of the notebook to see what '
-                    'comes next, and if you have your own detector, prepare it in section 4c.',
-                    'When the run is complete, open it under Runs and choose "Open in JupyterHub": its result '
-                    'is copied into your "datasets" folder, in a folder named rdn-grid-run-<number>.',
+                    'This is the data your detectors learn from and are first scored on.',
+                    'Open Assets > DTs & Facilities > Transmission Grid > Grid Simulation, fill in the form as '
+                    'the notebook says and click Run simulation. Expect about 30 minutes. Meanwhile, read '
+                    'notebook sections 3 to 5 to see what comes next, and if you have your own detector, '
+                    'prepare it in section 4c.',
+                    'When the run is complete, open it under Runs and click Open in JupyterHub: the result is '
+                    'copied to your workspace.',
                 ],
                 'link': {'label': 'Grid Simulation', 'url_name': 'rdn-grid-dt'},
-                'result': 'Your run\'s result.json in the file browser of JupyterHub.',
+                'result': 'Your run\'s result.json in the JupyterHub file browser.',
             },
             {
                 'title': 'Compare the detectors on section A',
                 'body': [
                     'Before the real test, find out how each detector does on the grid it is adapted to.',
-                    'In the file browser of JupyterHub, right-click result.json, choose "Copy Path" and paste '
-                    'it into ADAPT_RUN in section 1. Then run sections 3 to 5. The notebook scores a simple '
-                    'rule, the general model as it is, the same model adapted on part of section A, and yours '
-                    'if you added one, on the section A steps kept out of the adaptation.',
-                    'A glance at Performance Metrics on your project page confirms that the runs reached your '
+                    'Point the notebook to your run and run sections 3 to 5. It scores a simple rule, the '
+                    'general model as it is, the same model adapted on part of section A, and yours if you '
+                    'added one.',
+                    'A glance at Performance Metrics on your project page confirms the runs reached your '
                     'project.',
                 ],
                 'notebook': 'sections 3 to 5 (your own detector: 4c).',
@@ -748,30 +741,26 @@ JOURNEYS = [
                 'title': 'Register the detector you trust',
                 'body': [
                     'The checks in part B refer to one fixed version of the detector you stand behind.',
-                    'On the project page, choose "Open in MLflow". The first time, MLflow asks you to log in '
-                    'again: choose "Login with Keycloak", then click your experiment\'s name again. Tick the '
-                    'runs of your experiment and choose "Compare".',
+                    'On the project page, click Open in MLflow (the first time, choose "Login with Keycloak", '
+                    'then click your experiment\'s name again), select the runs of your experiment and click '
+                    'Compare. Open the run of the detector you trust, add a one-line description, then under '
+                    'Logged models click the model (all are called "model"; the Source run column shows which '
+                    'run each came from), Register model > Create new model, with a name that includes your '
+                    'own.',
                     # Only the general detectors are logged with mlflow.pytorch (log_torch in section
                     # 4b); the RoCoF rule and the user's detector are runs without a model.
-                    'Only the two general detectors (zero-shot and fine-tuned) are logged with a model, so '
-                    'register one of them: the robustness test in step 8 needs it. Open its run and add a '
-                    'one-line description. Then, under "Logged models", click the model: all of them are '
-                    'called "model", and the "Source run" column shows which run each one comes from. Choose '
-                    '"Register model", then "Create new model", with a name that includes your own. '
-                    '[Register your model in MLflow](journey:register-model) shows each step with '
-                    'screenshots.',
-                    'Put its address in REGISTERED_MODEL in section 1, as the notebook shows.',
+                    'Only the general models (zero-shot or fine-tuned) are logged with a model, so register one '
+                    'of them: the robustness test needs it.',
                 ],
-                'notebook': 'section 1, Settings.',
+                'notebook': 'section 1.',
                 'result': 'Your detector in the MLflow model registry.',
             },
             {
                 'title': 'Freeze the detectors and plan your test',
                 'body': [
                     'A fair test means no detector can change after it has seen the test data.',
-                    'Choose another grid section in TEST_SECTION in section 1 and run section 6. It freezes the '
-                    'detectors and writes the power changes of your test run, chosen around the size of change '
-                    'that just reached the band on section A.',
+                    'Choose another grid section in the notebook and run section 6: it freezes the detectors '
+                    'and writes the power changes for your test run.',
                 ],
                 'notebook': 'section 6.',
                 'result': 'scenario_test.txt next to the notebook.',
@@ -779,17 +768,15 @@ JOURNEYS = [
             {
                 'part': {
                     'label': 'Part B', 'title': 'Evaluate generalization and trustworthiness',
-                    'duration': 'about 40 minutes, including a 30-minute wait',
+                    'duration': 'about 40 min, including a 30 min wait',
                 },
                 'title': 'Test the frozen detectors on another section',
                 'body': [
                     'This is where you find out whether a detector adapted to one part of the grid still works '
                     'on another.',
-                    'Request a second run on Grid Simulation the same way, with the section you chose and the '
-                    'lines of scenario_test.txt. **Expect about 30 minutes again.**',
-                    'When it is complete, choose "Open in JupyterHub" on the run, paste the path of its '
-                    'result.json into TEST_RUN in section 1 and run section 7. If the kernel restarted while '
-                    'you waited, run sections 1, 3 and 4 first, as the notebook says.',
+                    'Request a second run on Grid Simulation the same way, with the section you chose and '
+                    'scenario_test.txt. Expect about 30 minutes again. When it is complete, click Open in '
+                    'JupyterHub on the run, point the notebook to it and run section 7.',
                 ],
                 'link': {'label': 'Grid Simulation runs', 'url_name': 'rdn-grid-runs'},
                 'notebook': 'section 7.',
@@ -800,58 +787,47 @@ JOURNEYS = [
                 'body': [
                     'Measurements are noisy, so a detector you trust should not change its call when its '
                     'inputs move a little.',
-                    'Run section 8 of the notebook. In the file browser of JupyterHub, right-click config.yaml '
-                    'and choose "Download". Then, in Trustworthiness Assessments, choose "Start Assessment" on '
-                    'the "Adversarial Robustness" card, select your project and upload config.yaml. The '
-                    '[Robustness Assessment Tool](journey:robustness-guide) guide explains the configuration '
-                    'and the report.',
+                    'Run notebook section 8, then in the Jupyter file browser right-click config.yaml and '
+                    'choose Download. In Trustworthiness Assessments > Adversarial Robustness, select your '
+                    'project and upload it.',
                 ],
                 'link': {'label': 'Trustworthiness Assessments', 'url_name': 'trustworthiness:trustworthiness'},
                 'notebook': 'section 8.',
-                'result': 'A robustness report comparing the errors on clean and on disturbed inputs.',
+                'result': 'A robustness report comparing errors on clean and disturbed inputs.',
             },
             {
                 'title': 'Analyse the code',
                 'body': [
                     'The code that produced your detector is part of what you stand behind.',
-                    'Save the notebook, run section 9 and download code_analysis_upload.zip the same way. '
-                    'Then, in Trustworthiness Assessments, choose "Start Assessment" on the "Code Analysis" '
-                    'card and select your project. Choose "Upload ZIP File", add a short note and press '
-                    '"Upload and Continue".',
+                    'Run notebook section 9 and download code_analysis_upload.zip the same way. In '
+                    'Trustworthiness Assessments > Code Analysis, select your project, choose Upload ZIP File, '
+                    'add a short note and upload it.',
                 ],
                 'link': {'label': 'Trustworthiness Assessments', 'url_name': 'trustworthiness:trustworthiness'},
                 'notebook': 'section 9.',
-                'result': 'A code analysis report, with its findings by severity.',
+                'result': 'A code-analysis report with findings by severity.',
             },
             {
                 'title': 'Review and assess compliance',
                 'body': [
                     'Put the evidence on your detector in one place and see what the AI Act asks of it.',
                     'Start with Performance Metrics on your project page, the overview of everything your '
-                    'project has logged. Then open the "Results" tab of Trustworthiness Assessments and your '
-                    'two reports. Finally, choose "Start Assessment" on the "AI Act Questionnaire" card and '
-                    'answer it for your detector.',
-                    'Your answers are kept in your browser session: finish the questionnaire before you log '
-                    'out.',
+                    'project has logged. Then in Trustworthiness Assessments > Results, open your two reports, '
+                    'and fill in the AI Act Questionnaire for your detector, answering for it as it would be '
+                    'put into service.',
                 ],
                 'link': {'label': 'Trustworthiness Assessments', 'url_name': 'trustworthiness:trustworthiness'},
                 'result': 'Your assessments listed together, and your detector\'s AI Act role, risk category and '
-                          'the obligations that apply.',
+                          'open obligations.',
             },
         ],
         'extras': [
-            {
-                'title': 'Test on a third section or on the full grid',
-                'body': [
-                    'Set TEST_SECTION in section 1 to another section, or to "All" for the full grid, run '
-                    'section 6 of the notebook again and request a new run.',
-                ],
-            },
+            {'title': 'Test on a third section (notebook section 6).'},
             {
                 'title': 'Test other twins and models',
                 'body': [
-                    'Browse DTs & Facilities and [AI Models & Services](ai_models) for other twins and models '
-                    'you could test the same way.',
+                    'Browse Assets > DTs & Facilities and AI Models & Services for other twins and models you '
+                    'could test the same way.',
                 ],
             },
         ],
@@ -958,7 +934,7 @@ JOURNEYS = [
         'summary': 'Train the same model on a richer public dataset from the platform, compare the runs and '
                    'keep the better model as a new version.',
         'scenario': (
-            "Alice's first model was trained on a small dataset of Alice's own. To get a more accurate "
+            "Alice's first model was trained on a small dataset of their own. To get a more accurate "
             'model, Alice looks for more data on the platform.'
         ),
         'icon': 'fa-chart-line',
