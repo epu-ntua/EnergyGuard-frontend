@@ -499,8 +499,9 @@ JOURNEYS = [
                     'The trustworthiness checks in part B refer to one fixed version of the model you stand '
                     'behind.',
                     'In MLflow, open that model\'s run and add a one-line description. Then, under "Logged '
-                    'models", click the model: all of them are called "model", and the "Source run" column '
-                    'shows which run each one comes from. Choose "Register model", then "Create new model", '
+                    'models", click the model: all of them are called "model", and the model\'s page shows the '
+                    'run it comes from as "Source run" under "About this logged model". Choose "Register '
+                    'model", then "Create new model", '
                     'with a '
                     'name that includes your own. [Register your model in MLflow](journey:register-model) '
                     'shows each step with screenshots.',
@@ -530,7 +531,10 @@ JOURNEYS = [
                     'Now BER runs your start-up on the real electrolyzer: the test that none of the models '
                     'has seen.',
                     'In the file browser of JupyterHub, right-click experiment.json and choose "Download". On '
-                    'the same Experiment Request page, upload it and choose "Submit Experiment Request". The '
+                    'the same Experiment Request page, under "Experiment setup", choose the BER 14 kW unit as '
+                    '"Electrolyzer unit" and either "Start condition": the notebook uses the starting '
+                    'temperature measured in the run. Then upload the file and choose "Submit Experiment '
+                    'Request". The '
                     'request opens with the status Pending, and "View requests" lists it with your other '
                     'requests. While it is pending, you can still cancel it.',
                     '**Expect a few days.** BER runs requests by hand, usually as the first start of a day. '
