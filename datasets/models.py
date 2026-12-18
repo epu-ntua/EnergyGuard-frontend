@@ -33,10 +33,30 @@ def _published_q():
     return Q(visibility=True, publisher__isnull=True) | (_submitted_q() & Q(status=Dataset.Status.APPROVED))
 
 
+def _terms_gated_q():
+    """Pilot datasets of TERMS_GATED_PILOTS, by the same two markers as
+    pilot_partner_for(). Platform-owned only, so a user's upload is never gated."""
+    from .services.pilot import pilot_prefix
+
+    q = Q(pk__in=[])
+    for partner in settings.TERMS_GATED_PILOTS:
+        q |= Q(metadata__pilot_partner__iexact=partner)
+        q |= Q(data_file__startswith=f"{pilot_prefix()}/{partner}/")
+    return Q(publisher__isnull=True) & q
+
+
+def _has_accepted_terms(user) -> bool:
+    return bool(user and getattr(user, 'is_authenticated', False) and user.has_accepted_current_terms)
+
+
 class DatasetQuerySet(models.QuerySet):
-    def published(self):
-        """What the "Public" catalogue lists to everyone."""
-        return self.filter(_published_q())
+    def published(self, user=None):
+        """What the "Public" catalogue lists to `user`: everything published, less the
+        terms-gated pilot data unless `user` accepted the current Terms."""
+        qs = self.filter(_published_q())
+        if not _has_accepted_terms(user):
+            qs = qs.exclude(_terms_gated_q())
+        return qs
 
     def submitted_for_review(self):
         """Everything a reviewer has to decide or has decided."""
@@ -55,13 +75,16 @@ class DatasetQuerySet(models.QuerySet):
         bare `get_object_or_404(Dataset, pk=...)` is an enumeration hole.
         """
         if not user or not getattr(user, 'is_authenticated', False):
-            return self.filter(_published_q())
+            return self.published()
         if user.is_staff:
             return self
         q = _published_q() | Q(publisher=user)
         if user.has_perm(REVIEW_PERMISSION):
             q |= _submitted_q()
-        return self.filter(q)
+        qs = self.filter(q)
+        if not _has_accepted_terms(user):
+            qs = qs.exclude(_terms_gated_q())
+        return qs
 
 
 # Create your models here.
@@ -158,8 +181,15 @@ class Dataset(TimeStampedModel):
         """Mirrors DatasetQuerySet.awaiting_review()."""
         return self.is_submitted_for_review and self.status == self.Status.UNDER_REVIEW
 
+    @property
+    def is_terms_gated(self) -> bool:
+        """Mirrors _terms_gated_q()."""
+        return self.publisher_id is None and self.pilot_partner in settings.TERMS_GATED_PILOTS
+
     def is_accessible_by(self, user) -> bool:
         """Read access. Mirrors DatasetQuerySet.visible_to()."""
+        if self.is_terms_gated and not _has_accepted_terms(user):
+            return False
         if self.is_published:
             return True
         if not user or not getattr(user, 'is_authenticated', False):

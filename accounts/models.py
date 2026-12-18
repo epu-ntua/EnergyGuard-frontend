@@ -58,6 +58,10 @@ class User(AbstractUser):
     updated_at = models.DateTimeField(auto_now = True)
     membership = models.CharField(max_length=4, choices=Membership, default=Membership.FREE)
     credits = models.PositiveIntegerField(default=0)
+    # When the user last accepted the Terms of Service: at sign-up in Keycloak (copied
+    # at each sign-in, see accounts/adapter.py) or later on the Datasets page
+    # (accounts.views.accept_terms). Gates the pilot datasets of TERMS_GATED_PILOTS.
+    terms_accepted_at = models.DateTimeField(null=True, blank=True)
 
     objects = UserManager()
 
@@ -73,6 +77,23 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.email
+
+    @property
+    def has_accepted_current_terms(self) -> bool:
+        """Accepted the Terms in force since TERMS_EFFECTIVE_DATE. Staff always pass."""
+        if self.is_staff:
+            return True
+        effective = settings.TERMS_EFFECTIVE_DATE
+        if not effective or not self.terms_accepted_at:
+            return False
+        return self.terms_accepted_at >= effective
+
+    @property
+    def can_accept_current_terms(self) -> bool:
+        """The Terms in force since TERMS_EFFECTIVE_DATE are live and not yet accepted:
+        the Datasets page then offers to accept them (accounts.views.accept_terms)."""
+        effective = settings.TERMS_EFFECTIVE_DATE
+        return bool(effective) and timezone.now() >= effective and not self.has_accepted_current_terms
 
     class Meta:
         db_table = 'core_user'

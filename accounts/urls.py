@@ -49,6 +49,7 @@ urlpatterns = allauth_urlpatterns + closed_allauth_urlpatterns + [
     path('front-channel-logout/', views.keycloak_front_channel_logout, name='keycloak_front_channel_logout'),
     path('keycloak-register/', views.keycloak_register, name='keycloak_register'),
     path('profile/', views.profile, name='profile'),
+    path('terms/accept/', views.accept_terms, name='accept_terms'),
     # path('keycloak-redirect/', views.keycloak_redirect, name='account_keycloak_redirect'),
     path('profile/update-picture/', views.update_profile_picture, name='update_profile_picture'),
     path('profile/reset-password/', views.reset_password, name='reset_password'),

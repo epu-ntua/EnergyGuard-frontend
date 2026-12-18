@@ -62,7 +62,7 @@ class DatasetsListJson(LoginRequiredMixin, BaseDatatableView):
         if scope == "my":
             qs = qs.filter(publisher=self.request.user)
         else:
-            qs = qs.published()
+            qs = qs.published(self.request.user)
 
         search = self.request.GET.get("search[value]")
         if search:
@@ -103,7 +103,7 @@ class DatasetsListJson(LoginRequiredMixin, BaseDatatableView):
 @login_required
 def datasets_list(request):
     my_qs = Dataset.objects.filter(publisher=request.user)
-    public_qs = Dataset.objects.published()
+    public_qs = Dataset.objects.published(request.user)
 
     active_tab = request.GET.get("tab", "public")
     if active_tab not in ["public", "my"]:

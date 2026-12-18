@@ -1,5 +1,6 @@
 import logging
 import time
+from datetime import datetime, timezone as dt_timezone
 
 from allauth.account.adapter import DefaultAccountAdapter
 from allauth.core.exceptions import ImmediateHttpResponse
@@ -15,6 +16,44 @@ logger = logging.getLogger(__name__)
 # A failed Keycloak sign-in is retried once in this window; a second failure shows the error page
 LOGIN_RETRY_WINDOW_SECONDS = 60
 LOGIN_RETRY_SESSION_KEY = 'keycloak_login_retry_at'
+
+# At sign-up the user accepts the Terms with the required checkbox of the theme's
+# register.ftl, which Keycloak saves as the user attribute "terms_accepted". The
+# acceptance time is the account's creation time: the checkbox carries no time, and one
+# set in the browser could be forged, while createdTimestamp (milliseconds) is set by the
+# server. Both reach the userinfo and the ID token through mappers of the dashboard's
+# client. Users who signed up earlier accept later Terms on the Datasets page instead
+# (accounts.views.accept_terms), so no time is ever read from an attribute a user can edit.
+SIGNUP_TERMS_CLAIM = 'terms_accepted'
+CREATED_CLAIM = 'created_timestamp'
+
+
+def _claim(extra_data, name):
+    """A claim from the userinfo, else the ID token; the last value if multivalued."""
+    for source in ('userinfo', 'id_token'):
+        value = (extra_data.get(source) or {}).get(name)
+        if isinstance(value, list):
+            value = value[-1] if value else None
+        if value not in (None, ''):
+            return value
+    return None
+
+
+def terms_accepted_at_from(extra_data):
+    """When the user accepted the Terms at sign-up, from a Keycloak sign-in's claims, or None."""
+    extra_data = extra_data or {}
+    # Only accounts made through the sign-up form carry the checkbox: an account an
+    # administrator created never saw the Terms, so its creation time proves nothing.
+    if str(_claim(extra_data, SIGNUP_TERMS_CLAIM)).lower() not in ('true', 'on'):
+        return None
+    value = _claim(extra_data, CREATED_CLAIM)
+    if value is None:
+        return None
+    try:
+        return datetime.fromtimestamp(int(value) / 1000, tz=dt_timezone.utc)
+    except (TypeError, ValueError, OverflowError, OSError):
+        logger.warning('Unreadable %s claim: %r', CREATED_CLAIM, value)
+        return None
 
 
 class LocalSignupClosedAdapter(DefaultAccountAdapter):
@@ -55,6 +94,7 @@ class KeycloakApprovalAdapter(DefaultSocialAccountAdapter):
             raise ImmediateHttpResponse(redirect('openid_connect_login', provider_id='keycloak'))
 
     def pre_social_login(self, request, sociallogin):
+        self._record_terms_acceptance(sociallogin)
         if sociallogin.is_existing and not sociallogin.user.is_active:
             request.session['pending_approval'] = True
             request.session['pending_user_name'] = sociallogin.user.get_full_name() or sociallogin.user.email
@@ -73,6 +113,19 @@ class KeycloakApprovalAdapter(DefaultSocialAccountAdapter):
             request.session['pending_user_name'] = user.get_full_name() or user.email
             raise ImmediateHttpResponse(redirect('account_pending_approval'))
         return user
+
+    def _record_terms_acceptance(self, sociallogin):
+        """Copy the sign-up acceptance time from Keycloak onto the user. A new user is not
+        saved yet: save_user() saves the value with the rest of the account."""
+        accepted_at = terms_accepted_at_from(sociallogin.account.extra_data)
+        user = sociallogin.user
+        # Only ever moves forward: the sign-up time must not replace a later acceptance
+        # on the Datasets page, and a sign-in without the claims keeps what is recorded
+        if accepted_at is None or (user.terms_accepted_at and accepted_at <= user.terms_accepted_at):
+            return
+        user.terms_accepted_at = accepted_at
+        if sociallogin.is_existing:
+            user.save(update_fields=['terms_accepted_at'])
 
     def _is_preapproved(self, sociallogin, user):
         # Keycloak must have verified the email, or anyone could register with a listed address

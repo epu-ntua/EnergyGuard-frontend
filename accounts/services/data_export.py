@@ -46,6 +46,7 @@ def collect_user_data(user):
             'last_login': user.last_login,
             'membership': user.get_membership_display(),
             'credits': user.credits,
+            'terms_accepted_at': user.terms_accepted_at,
         },
         'profile': {
             'bio': profile.bio,

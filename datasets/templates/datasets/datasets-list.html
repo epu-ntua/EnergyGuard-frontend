@@ -1,4 +1,5 @@
 {% extends "core/authenticated-base.html" %}
+{% load static %}
 
 {% block title %}Datasets List | EnergyGuard{% endblock %}
 
@@ -15,6 +16,39 @@
                 <a class="btn btn-primary" href="{% url 'dataset_upload' %}"><span class="fas fa-plus me-2"></span>Add new dataset</a>
             </div>
         </div>
+
+        {% if user.can_accept_current_terms %}
+        <!-- Users who signed up before the current Terms accept them here; until then the
+             datasets of settings.TERMS_GATED_PILOTS are not listed (accounts.views.accept_terms).
+             Background and icon: the theme's primary colour, faint, so it reads in light and dark mode. -->
+        <div class="d-flex flex-column flex-lg-row align-items-lg-center gap-3 rounded-3 border px-4 py-3 mb-5"
+             style="background-color: rgba(var(--phoenix-primary-rgb), 0.1); border-color: rgba(var(--phoenix-primary-rgb), 0.3) !important;"
+             role="region" aria-labelledby="termsUpdateTitle">
+          <div class="d-flex align-items-start align-items-lg-center gap-3 flex-grow-1">
+            <span class="d-flex align-items-center justify-content-center flex-shrink-0 rounded-circle text-primary"
+                  style="width:40px;height:40px;background-color: rgba(var(--phoenix-primary-rgb), 0.15);">
+              <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+            </span>
+            <div>
+              <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                <h5 class="mb-0 fw-bold" id="termsUpdateTitle">Updated Terms and Conditions of Use / NDA</h5>
+                <!-- <span class="badge badge-phoenix badge-phoenix-warning opacity-10 fs-10">Action required</span> -->
+              </div>
+              <p class="mb-0 fs-9 text-body-secondary">
+                Accept the updated terms to unlock restricted datasets such as the BER dataset.
+                Your access to the other datasets is not affected.
+              </p>
+            </div>
+          </div>
+          <div class="d-flex flex-wrap gap-2 flex-shrink-0 ms-lg-auto">
+            <a class="btn btn-sm btn-outline-primary" href="{% static 'assets/docs/terms.pdf' %}" target="_blank" rel="noopener">Read terms</a>
+            <form method="post" action="{% url 'accept_terms' %}" class="mb-0">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-primary">Accept terms</button>
+            </form>
+          </div>
+        </div>
+        {% endif %}
 
         <ul class="nav nav-underline" id="datasetsTab" role="tablist">
             <li class="nav-item me-3"><a class="nav-link fs-8 {% if active_tab == 'public' %}active{% endif %}" id="publicDatasets-tab" data-bs-toggle="tab" href="#tab-publicDatasets" role="tab" aria-controls="tab-publicDatasets" aria-selected="{% if active_tab == 'public' %}true{% else %}false{% endif %}">Public datasets</a></li>

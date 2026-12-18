@@ -143,9 +143,9 @@ AI_MODELS = [
         'notebook': 'smart_building_forecasting.ipynb',
     },
     {
-        # Pending: the BER dataset is shared under an NDA that is not built yet. The notebook
-        # holds no BER data, so it is offered to everyone; it reads the dataset only once the
-        # user has loaded it into a project.
+        # The notebook holds no BER data, so it is offered to everyone; it reads the dataset
+        # only once the user has loaded it into a project. The dataset itself is shown only to
+        # users who accepted the current Terms of Service (settings.TERMS_GATED_PILOTS).
         'slug': 'ber-startup',
         'name': 'BER Start-up',
         'description': 'Example notebook that predicts the start-up of BER\'s PEM electrolyzer.',
@@ -160,8 +160,7 @@ AI_MODELS = [
                    'the robustness test and the code analysis of Trustworthiness Assessments.',
         'details_heading': 'What this notebook does',
         'getting_started': [
-            'In Datasets, load the BER dataset into your project. Access needs BER\'s approval of its '
-            'data licence (NDA).',
+            'In Datasets, load the BER dataset into your project.',
             'Choose "Load notebook": JupyterHub opens on it, in your "notebooks" folder. To keep a '
             'copy on your computer, choose "Download notebook" instead.',
             'Follow the "Test a model on a real electrolyzer start-up" tutorial, which runs the notebook '

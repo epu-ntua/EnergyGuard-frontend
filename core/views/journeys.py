@@ -412,9 +412,9 @@ JOURNEYS = [
             'notebook stops when it needs something from the platform and names the step to do.',
             'New to the platform? [Platform at a glance](journey:platform-at-a-glance) describes each '
             'part of it on one page.',
-            # Pending: the NDA flow (sign, owner approval, email to BER) is not built yet; see step 2.
-            '**Before you start:** the BER dataset is shared under BER\'s data licence (NDA). Until BER '
-            'approves you, its buttons stay grey: see step 2.',
+            # Access to the BER dataset follows the Terms of Service accepted at sign-up
+            # (datasets.models._terms_gated_q, settings.TERMS_GATED_PILOTS).
+            # 'The BER dataset is available in the Datasets section.',
         ],
         'icon': 'fa-industry',
         'audience': 'AI developers testing a model against measured data from a real asset',
@@ -445,16 +445,14 @@ JOURNEYS = [
                 'body': [
                     'Before modelling the start-ups, see what BER actually measures.',
                     # Pending: the exact name of the BER dataset in Datasets.
-                    # Pending: the NDA flow below is not built yet (grey buttons, "Sign NDA", waiting
-                    # for approval, email to BER with the user's details and the signed NDA, approval
-                    # by BER on the platform).
-                    'In Assets, open Datasets and choose the BER dataset. The first time, its buttons are '
-                    'grey: sign the NDA there, and the page shows "Waiting for approval from the owner" '
-                    'while BER checks your request. **Expect a few hours.**',
-                    'Once BER approves, check the preview and metadata '
+                    'In Assets, open Datasets and choose the BER dataset. Check the preview and metadata '
                     '(tags, units, period). Then choose "Load in Project", select your project and press '
                     'Load, so that the file is available in your notebook. JupyterHub opens in a new tab, '
                     'with the data in your read-only "datasets" folder.',
+                    # Listed only for users who accepted the current Terms (settings.TERMS_EFFECTIVE_DATE);
+                    # accounts made earlier accept them on the Datasets page (accounts.views.accept_terms).
+                    'If the BER dataset is not listed, accept the updated Terms and Conditions of Use / NDA '
+                    'at the top of the Datasets page.',
                 ],
                 'link': {'label': 'Browse datasets', 'url_name': 'datasets_list'},
                 'notebook': 'section 1, Settings.',

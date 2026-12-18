@@ -41,6 +41,9 @@ class UserAdmin(BaseUserAdmin):
     search_fields = ('email', 'first_name', 'last_name')
     ordering = ('-date_joined',)
     actions = ['approve_users']
+    # Copied from Keycloak at each sign-in (accounts/adapter.py), never set here
+    fieldsets = BaseUserAdmin.fieldsets + (('Terms of Service', {'fields': ('terms_accepted_at',)}),)
+    readonly_fields = ('terms_accepted_at',)
 
     @admin.action(description='Approve selected users')
     def approve_users(self, request, queryset):

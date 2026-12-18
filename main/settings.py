@@ -10,8 +10,10 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
+from django.core.exceptions import ImproperlyConfigured
 from django.urls import reverse_lazy
 from pathlib import Path
+import datetime
 import environ
 import os
 
@@ -397,6 +399,31 @@ DATALAKE_CONNECT_TIMEOUT = env.int('DATALAKE_CONNECT_TIMEOUT', default=10)
 # pilot exports, one gzipped CSV per partner. Must match PILOT_DATASETS_PREFIX
 # on the data management server.
 PILOT_DATASETS_PREFIX = env('PILOT_DATASETS_PREFIX', default='pilot_datasets')
+
+# Pilot datasets shared under a data licence that is part of the Terms of Service.
+# Only staff and users who accepted the Terms (at sign-up or on the Datasets page) at or after
+# TERMS_EFFECTIVE_DATE see them. Set it to the moment the version with the licence
+# went live, in UTC: YYYY-MM-DDTHH:MM, or YYYY-MM-DD for midnight. Unset, nobody but
+# staff does: the value is set only once that version of the Terms is published.
+# It covers the Terms as a whole: moving it for any later revision of the Terms
+# hides these datasets again until each user accepts that revision.
+TERMS_GATED_PILOTS = ('BER',)
+
+
+def _terms_effective_from_env():
+    value = env('TERMS_EFFECTIVE_DATE', default='').strip()
+    if not value:
+        return None
+    try:
+        moment = datetime.datetime.fromisoformat(value)
+    except ValueError as exc:
+        raise ImproperlyConfigured(
+            f'TERMS_EFFECTIVE_DATE must be YYYY-MM-DD or YYYY-MM-DDTHH:MM (UTC), not {value!r}'
+        ) from exc
+    return moment if moment.tzinfo else moment.replace(tzinfo=datetime.timezone.utc)
+
+
+TERMS_EFFECTIVE_DATE = _terms_effective_from_env()
 # EnergyGuard Data Space gateway (colleague's FastAPI proxy over EnPower/True Connector).
 # Called directly from the browser (see dataspace app), not proxied through this backend.
 DATASPACE_GATEWAY_URL = env('DATASPACE_GATEWAY_URL', default='https://dashboard.energy-guard.eu/dataspace-api')

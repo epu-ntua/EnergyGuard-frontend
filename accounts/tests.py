@@ -1,3 +1,4 @@
+import datetime
 import json
 
 from django.contrib.admin.models import CHANGE, DELETION, LogEntry
@@ -840,3 +841,120 @@ class AllauthPagesUseOurTemplatesTests(TestCase):
         response = self.client.post("/accounts/3rdparty/signup/", {"email": "intruder@example.com"})
         self.assertContains(response, "We could not set up your account")
         self.assertFalse(User.objects.filter(email="intruder@example.com").exists())
+
+
+class TermsAcceptanceTests(TestCase):
+    """Sign-up acceptance copied from Keycloak, and later Terms accepted on the Datasets page."""
+
+    ACCEPTED = datetime.datetime(2026, 12, 18, 10, 0, tzinfo=datetime.timezone.utc)
+
+    def signup_claims(self, created=None, *, checkbox='true'):
+        created = created or self.ACCEPTED
+        claims = {'created_timestamp': int(created.timestamp() * 1000)}
+        if checkbox is not None:
+            claims['terms_accepted'] = checkbox
+        return {'userinfo': claims}
+
+    def sign_in(self, user, extra_data, *, is_existing=True):
+        from types import SimpleNamespace
+        from accounts.adapter import KeycloakApprovalAdapter
+
+        login = SimpleNamespace(user=user, is_existing=is_existing, account=SimpleNamespace(extra_data=extra_data))
+        KeycloakApprovalAdapter()._record_terms_acceptance(login)
+
+    def test_signup_checkbox_counts_from_the_account_creation_time(self):
+        from accounts.adapter import terms_accepted_at_from
+
+        self.assertEqual(terms_accepted_at_from(self.signup_claims()), self.ACCEPTED)
+        id_token = {'id_token': {'terms_accepted': ['true'], 'created_timestamp': int(self.ACCEPTED.timestamp() * 1000)}}
+        self.assertEqual(terms_accepted_at_from(id_token), self.ACCEPTED)
+
+    def test_account_made_without_the_signup_form_has_no_acceptance(self):
+        from accounts.adapter import terms_accepted_at_from
+
+        self.assertIsNone(terms_accepted_at_from(self.signup_claims(checkbox=None)))
+        # The attribute the removed Keycloak Terms page wrote is user-editable: never read
+        self.assertIsNone(terms_accepted_at_from({'userinfo': {'terms_and_conditions': '9999999999'}}))
+
+    def test_missing_or_unreadable_claim_gives_none(self):
+        from accounts.adapter import terms_accepted_at_from
+
+        self.assertIsNone(terms_accepted_at_from({'userinfo': {}}))
+        self.assertIsNone(terms_accepted_at_from(None))
+        with self.assertLogs('accounts.adapter', 'WARNING'):
+            self.assertIsNone(terms_accepted_at_from({'userinfo': {'terms_accepted': 'true', 'created_timestamp': 'x'}}))
+
+    def test_existing_user_is_saved_and_keeps_the_value_when_the_claim_is_missing(self):
+        user = User.objects.create_user(email='signin@example.com', password=None)
+        self.sign_in(user, self.signup_claims())
+        user.refresh_from_db()
+        self.assertEqual(user.terms_accepted_at, self.ACCEPTED)
+
+        self.sign_in(user, {'userinfo': {}})
+        user.refresh_from_db()
+        self.assertEqual(user.terms_accepted_at, self.ACCEPTED)
+
+    def test_sign_in_never_replaces_a_later_acceptance_on_the_datasets_page(self):
+        later = self.ACCEPTED + datetime.timedelta(days=200)
+        user = User.objects.create_user(email='later@example.com', password=None, terms_accepted_at=later)
+        self.sign_in(user, self.signup_claims())
+        user.refresh_from_db()
+        self.assertEqual(user.terms_accepted_at, later)
+
+    def test_new_user_gets_the_value_without_an_early_save(self):
+        # save_user() saves the account later; an early save would skip the approval flow
+        user = User(email='new@example.com')
+        self.sign_in(user, self.signup_claims(), is_existing=False)
+        self.assertEqual(user.terms_accepted_at, self.ACCEPTED)
+        self.assertIsNone(user.pk)
+
+    @override_settings(TERMS_EFFECTIVE_DATE=ACCEPTED)
+    def test_has_accepted_current_terms_compares_the_moment(self):
+        user = User(email='x@example.com', terms_accepted_at=self.ACCEPTED)
+        self.assertTrue(user.has_accepted_current_terms)
+        user.terms_accepted_at = self.ACCEPTED - datetime.timedelta(minutes=1)
+        self.assertFalse(user.has_accepted_current_terms)
+        self.assertTrue(User(email='s@example.com', is_staff=True).has_accepted_current_terms)
+
+
+@override_settings(TERMS_EFFECTIVE_DATE=datetime.datetime(2026, 12, 1, tzinfo=datetime.timezone.utc))
+class AcceptTermsOnDatasetsPageTests(TestCase):
+    OLD = datetime.datetime(2026, 6, 1, tzinfo=datetime.timezone.utc)
+
+    def setUp(self):
+        self.user = User.objects.create_user(email='old@example.com', password='pw', terms_accepted_at=self.OLD)
+        self.client.force_login(self.user)
+
+    def test_datasets_page_offers_the_terms_until_accepted(self):
+        url = reverse('datasets_list')
+        self.assertContains(self.client.get(url), reverse('accept_terms'))
+
+        response = self.client.post(reverse('accept_terms'))
+        self.assertRedirects(response, url, fetch_redirect_response=False)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.has_accepted_current_terms)
+        self.assertNotContains(self.client.get(url), reverse('accept_terms'))
+
+    def test_repeated_submit_keeps_the_first_acceptance(self):
+        self.client.post(reverse('accept_terms'))
+        self.user.refresh_from_db()
+        first = self.user.terms_accepted_at
+        self.client.post(reverse('accept_terms'))
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.terms_accepted_at, first)
+
+    def test_get_changes_nothing(self):
+        self.assertEqual(self.client.get(reverse('accept_terms')).status_code, 405)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.terms_accepted_at, self.OLD)
+
+    @override_settings(TERMS_EFFECTIVE_DATE=datetime.datetime(2099, 1, 1, tzinfo=datetime.timezone.utc))
+    def test_terms_not_yet_live_cannot_be_accepted(self):
+        self.assertNotContains(self.client.get(reverse('datasets_list')), reverse('accept_terms'))
+        self.client.post(reverse('accept_terms'))
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.terms_accepted_at, self.OLD)
+
+    @override_settings(TERMS_EFFECTIVE_DATE=None)
+    def test_no_banner_without_an_effective_date(self):
+        self.assertNotContains(self.client.get(reverse('datasets_list')), reverse('accept_terms'))

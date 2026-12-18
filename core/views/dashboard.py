@@ -28,12 +28,12 @@ def dashboard(request):
     public_projects_count = Project.objects.filter(visibility=True).exclude(creator=request.user).count()
 
     # Same query as the "Public" tab of the datasets list, so the numbers match.
-    datasets_count = Dataset.objects.published().count()
+    datasets_count = Dataset.objects.published(request.user).count()
     # Same query as the "My" tab of the datasets list.
     user_datasets_count = Dataset.objects.filter(publisher=request.user).count()
 
     # The charts only include "available" datasets: public ones that are either platform-owned or approved.
-    available_datasets = Dataset.objects.published()
+    available_datasets = Dataset.objects.published(request.user)
 
     ai_models_badges = Counter(model["badge"] for model in AI_MODELS)
     ai_models_count = ai_models_badges.get("available", 0)
