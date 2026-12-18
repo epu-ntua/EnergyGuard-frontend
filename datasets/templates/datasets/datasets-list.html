@@ -35,7 +35,7 @@
                 <!-- <span class="badge badge-phoenix badge-phoenix-warning opacity-10 fs-10">Action required</span> -->
               </div>
               <p class="mb-0 fs-9 text-body-secondary">
-                Accept the updated terms to unlock restricted datasets such as the BER dataset.
+                Accept the updated terms to unlock restricted datasets{% if terms_gated_names %} such as {% for name in terms_gated_names %}<strong>{{ name }}</strong>{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}.
                 Your access to the other datasets is not affected.
               </p>
             </div>

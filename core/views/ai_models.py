@@ -150,8 +150,11 @@ AI_MODELS = [
         'name': 'BER Start-up',
         'description': 'Example notebook that predicts the start-up of BER\'s PEM electrolyzer.',
         'category': 'forecasting',
-        'details': 'A ready-to-run Jupyter notebook for the BER dataset of the Datasets page, the measured '
-                   'history of BER\'s 14 kW PEM electrolyzer in Genova. It predicts how long the '
+        # The dataset's name on the production VM; keep in step with step 2 of the BER journey
+        # (core/views/journeys.py).
+        'details': 'A ready-to-run Jupyter notebook for the dataset "Hydrogen Testing Platform: PEM '
+                   'Electrolyser Operations & Faults" of the Datasets page, the measured history of '
+                   'BER\'s 14 kW PEM electrolyzer in Genova. It predicts how long the '
                    'electrolyzer takes to reach full power after a start, and how much energy that uses, '
                    'from the conditions at the start. It scores four models on BER\'s past start-ups (the '
                    'mean, BER\'s own model, a general model pre-trained on simulated electrolyzers and the '
@@ -160,7 +163,7 @@ AI_MODELS = [
                    'the robustness test and the code analysis of Trustworthiness Assessments.',
         'details_heading': 'What this notebook does',
         'getting_started': [
-            'In Datasets, load the BER dataset into your project.',
+            'In Datasets, load "Hydrogen Testing Platform: PEM Electrolyser Operations & Faults" into your project.',
             'Choose "Load notebook": JupyterHub opens on it, in your "notebooks" folder. To keep a '
             'copy on your computer, choose "Download notebook" instead.',
             'Follow the "Test a model on a real electrolyzer start-up" tutorial, which runs the notebook '

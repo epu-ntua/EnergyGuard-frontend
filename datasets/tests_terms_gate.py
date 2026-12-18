@@ -41,6 +41,17 @@ class TermsGatedDatasetTests(TestCase):
         cls.rdn = pilot("RDN")
         # A user's own upload under a pilot-like name is never gated
         cls.upload = make_dataset("BER Pilot Data", cls.never, visibility=False)
+        # Platform-owned data with metadata but no pilot_partner key (on the VM: uploads kept
+        # after their publisher left). The missing key is SQL NULL, which a bare exclude() drops.
+        cls.platform_plain = Dataset.objects.create(
+            name="Riga Residential Buildings", publisher=None, visibility=True,
+            size_gb=Decimal("1.00"), bucket_name="energyguard-datasets",
+            data_file="user_x/riga/data.csv", metadata={"floors": ["count", "Number of floors"]},
+        )
+        cls.platform_no_metadata = Dataset.objects.create(
+            name="No metadata", publisher=None, visibility=True,
+            size_gb=Decimal("1.00"), bucket_name="energyguard-datasets", data_file="", metadata=None,
+        )
 
     def test_user_who_accepted_the_current_terms_sees_ber(self):
         self.assertIn(self.ber, Dataset.objects.visible_to(self.accepted))
@@ -62,6 +73,13 @@ class TermsGatedDatasetTests(TestCase):
     def test_other_pilots_and_own_uploads_are_not_gated(self):
         self.assertIn(self.rdn, Dataset.objects.published(self.never))
         self.assertIn(self.upload, Dataset.objects.visible_to(self.never))
+
+    def test_platform_data_without_a_pilot_partner_is_not_gated(self):
+        for user in (self.never, self.old_terms, None):
+            with self.subTest(user=user):
+                for dataset in (self.platform_plain, self.platform_no_metadata):
+                    self.assertIn(dataset, Dataset.objects.published(user))
+                    self.assertIn(dataset, Dataset.objects.visible_to(user))
 
     @override_settings(TERMS_EFFECTIVE_DATE=None)
     def test_without_an_effective_date_only_staff_sees_ber(self):
@@ -92,3 +110,12 @@ class TermsGatedDatasetTests(TestCase):
             counts[user] = self.client.get(reverse("dashboard")).context["datasets_count"]
         # Both BER rows
         self.assertEqual(counts[self.accepted] - counts[self.old_terms], 2)
+
+    @override_settings(TERMS_EFFECTIVE_DATE=datetime.datetime(2026, 1, 1, tzinfo=UTC))
+    def test_banner_names_the_restricted_datasets_as_listed(self):
+        self.client.force_login(self.never)
+        response = self.client.get(reverse("datasets_list"))
+        self.assertEqual(
+            sorted(response.context["terms_gated_names"]), sorted([self.ber.name, self.ber_by_path.name]),
+        )
+        self.assertContains(response, f"<strong>{self.ber.name}</strong>", html=False)

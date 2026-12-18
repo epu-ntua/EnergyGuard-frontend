@@ -124,10 +124,20 @@ def datasets_list(request):
         for value, display in Dataset.Label.choices
     ]
 
+    # Named in the Terms banner as users will see them: names differ between
+    # environments (renamed on the VM). Gated data is platform-owned, so it is
+    # published exactly when visible; a private one is not worth naming.
+    terms_gated_names = []
+    if request.user.can_accept_current_terms:
+        terms_gated_names = list(
+            Dataset.objects.terms_gated().filter(visibility=True).order_by("name").values_list("name", flat=True)
+        )
+
     return render(
         request,
         "datasets/datasets-list.html",
         {
+            "terms_gated_names": terms_gated_names,
             "public_datasets_num": {"all": public_qs.count()},
             "my_datasets_num": {"all": my_qs.count()},
             "active_tab": active_tab,

@@ -45,6 +45,14 @@ def _terms_gated_q():
     return Q(publisher__isnull=True) & q
 
 
+def _without_terms_gated(qs):
+    """`qs` less the terms-gated datasets. Not qs.exclude(_terms_gated_q()): for a dataset
+    whose metadata has no pilot_partner key the key lookup is SQL NULL, NOT(NULL) is not
+    true, and exclude() would drop that dataset too. Excluding the ids of a positive
+    filter has no NULL to trip on."""
+    return qs.exclude(pk__in=Dataset.objects.filter(_terms_gated_q()).values('pk'))
+
+
 def _has_accepted_terms(user) -> bool:
     return bool(user and getattr(user, 'is_authenticated', False) and user.has_accepted_current_terms)
 
@@ -55,8 +63,12 @@ class DatasetQuerySet(models.QuerySet):
         terms-gated pilot data unless `user` accepted the current Terms."""
         qs = self.filter(_published_q())
         if not _has_accepted_terms(user):
-            qs = qs.exclude(_terms_gated_q())
+            qs = _without_terms_gated(qs)
         return qs
+
+    def terms_gated(self):
+        """The datasets kept from users until they accept the current Terms."""
+        return self.filter(_terms_gated_q())
 
     def submitted_for_review(self):
         """Everything a reviewer has to decide or has decided."""
@@ -83,7 +95,7 @@ class DatasetQuerySet(models.QuerySet):
             q |= _submitted_q()
         qs = self.filter(q)
         if not _has_accepted_terms(user):
-            qs = qs.exclude(_terms_gated_q())
+            qs = _without_terms_gated(qs)
         return qs
 
 

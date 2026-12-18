@@ -393,7 +393,8 @@ JOURNEYS = [
         ),
         'intro': [
             '**The asset.** BER\'s PEM Electrolyzer Testing Facility in Genova runs a 14 kW MOSE PEM '
-            'electrolyzer and offers two things. The BER dataset holds its measured history. Through '
+            'electrolyzer and offers two things. The dataset "Hydrogen Testing Platform: PEM '
+            'Electrolyser Operations & Faults" in Datasets holds its measured history. Through '
             '[Experiment Request](ber-hydrogen-dt) you can also have BER run an experiment on the real '
             'electrolyzer: you set the control mode (current or power), the dryer regeneration mode and a '
             'setpoint schedule of up to 8 hours, and you get back the system state (dryer columns, stack '
@@ -412,8 +413,8 @@ JOURNEYS = [
             'notebook stops when it needs something from the platform and names the step to do.',
             'New to the platform? [Platform at a glance](journey:platform-at-a-glance) describes each '
             'part of it on one page.',
-            # Access to the BER dataset follows the Terms of Service accepted at sign-up
-            # (datasets.models._terms_gated_q, settings.TERMS_GATED_PILOTS).
+            # Access to BER's dataset follows the Terms of Service (settings.TERMS_GATED_PILOTS);
+            # step 2 says what to do if it is not listed.
             # 'The BER dataset is available in the Datasets section.',
         ],
         'icon': 'fa-industry',
@@ -444,15 +445,17 @@ JOURNEYS = [
                 'title': 'Look at the data and load it',
                 'body': [
                     'Before modelling the start-ups, see what BER actually measures.',
-                    # Pending: the exact name of the BER dataset in Datasets.
-                    'In Assets, open Datasets and choose the BER dataset. Check the preview and metadata '
-                    '(tags, units, period). Then choose "Load in Project", select your project and press '
-                    'Load, so that the file is available in your notebook. JupyterHub opens in a new tab, '
-                    'with the data in your read-only "datasets" folder.',
+                    # The name of BER's pilot dataset on the production VM (renamed there, so not the
+                    # "BER Pilot Data" of seed_pilot_datasets). Keep in step with core/views/ai_models.py.
+                    'In Assets, open Datasets and choose "Hydrogen Testing Platform: PEM Electrolyser '
+                    'Operations & Faults". Check the preview and metadata (tags, units, period). Then '
+                    'choose "Load in Project", select your project and press Load, so that the file is '
+                    'available in your notebook. JupyterHub opens in a new tab, with the data in your '
+                    'read-only "datasets" folder.',
                     # Listed only for users who accepted the current Terms (settings.TERMS_EFFECTIVE_DATE);
                     # accounts made earlier accept them on the Datasets page (accounts.views.accept_terms).
-                    'If the BER dataset is not listed, accept the updated Terms and Conditions of Use / NDA '
-                    'at the top of the Datasets page.',
+                    'If it is not listed, accept the updated Terms and Conditions of Use / NDA at the top '
+                    'of the Datasets page.',
                 ],
                 'link': {'label': 'Browse datasets', 'url_name': 'datasets_list'},
                 'notebook': 'section 1, Settings.',
